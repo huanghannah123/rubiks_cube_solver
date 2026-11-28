@@ -1,8 +1,8 @@
 # A Comparative Analysis of Heuristic and Pattern Database Search Algorithms for Optimal Solving of the Rubik's Cube State Space
 
-Hannah Huang, Friends Academy. ISEF category: Systems Design / Algorithm. Presented at LISEF and ISEF.
+Hannah Huang, Friends Academy. ISEF category: Systems Software (SOFT). Presenting at LISEF and NYSSEF.
 
-This project measures how much each step up in search strategy helps when solving the 2x2x2 Rubik's Cube (Pocket Cube) in Python. It compares breadth-first search (BFS), IDA* guided by pattern databases, and Monte Carlo Tree Search (MCTS) on the same cube positions. The 2x2x2 is the pilot puzzle because its full state space can be searched, so every solver's answer can be checked against the true shortest solution. The next step is the 3x3x3 cube.
+This project measures how much each step up in search strategy helps when solving the 2x2x2 Rubik's Cube (Pocket Cube) in Python. It compares breadth-first search (BFS), A*, IDA* guided by a pattern database, and Monte Carlo Tree Search (MCTS) on the same cube positions. The 2x2x2 is the pilot puzzle because its full state space can be searched, so every solver's answer can be checked against the true shortest solution. The next step is the 3x3x3 cube.
 
 ## Research question
 
@@ -25,12 +25,25 @@ Findings so far:
 
 1. IDA* solved all 178 positions, and every solution was optimal. BFS agreed with IDA* on the optimal length of every position it ran on (distances 1 to 5).
 2. BFS also finds optimal solutions, but at distance 5 it already used about 340 times more memory than IDA*. It was not run past distance 5 because its visited set grows into the millions of states.
-3. MCTS solved every position up to 4 moves, then dropped to 12 of 20 at 5 moves, 3 of 20 at 6, and none from 7 to 9 within a 5-second budget. When it did solve a position, its solutions averaged up to about 4 moves longer than optimal.
+3. MCTS solved every position up to 4 moves, then dropped to 12 of 20 at 5 moves, 3 of 20 at 6, and none from 7 to 9 within a 5-second budget. When it did solve a position, its solutions averaged up to 5 moves longer than optimal.
 4. Heuristic quality drives IDA*'s speed. The corner-permutation pattern database ignores orientation, so it underestimates more as positions get harder (graph 6), and IDA*'s work grows quickly after distance 7. Adding a second pattern database for corner orientation and taking the larger of the two values cut the search for the sample scramble `R U R2 F D F2 U` from 3,126 nodes to 70 nodes, with the same 6-move optimal solution.
 
-All six graphs, the summary table, and the raw CSV data are in [`cube_solver/isef_results/`](cube_solver/isef_results/). The graphs in this repository come from a test run on a Windows computer. 
+All six graphs, the summary table, and the raw CSV data are in [`cube_solver/isef_results/`](cube_solver/isef_results/). The computer used for the run is listed at the top of `summary.txt`.
 
 ![Benchmark results](cube_solver/isef_results/all_figures.png)
+
+### Head-to-head with A*
+
+A separate run tested all four solvers on the same 24 scrambles (3 at each scramble length). Memory is the Python `tracemalloc` peak, without the pattern database.
+
+| Solver | Solved | Shortest path | Median states | Slowest solve | Peak memory |
+|---|---|---|---|---|---|
+| BFS | 23 of 24 | 23 of 24 | 21,533 | 4.81 s | 509 MB |
+| A* | 24 of 24 | 24 of 24 | 144 | 0.11 s | 5.6 MB |
+| IDA* | 24 of 24 | 24 of 24 | 42 | 0.20 s | 0.004 MB |
+| MCTS | 18 of 24 | 13 of 24 | 120,232 | 3.84 s | 32 MB |
+
+BFS missed one scramble because it was capped at 3,000,000 states. MCTS used all 50,000 iterations on 6 scrambles without finding a solution. The A* solver and the script for this run are being added to this repository.
 
 ## Repository layout
 
@@ -86,7 +99,8 @@ Limitations: IDA* has no time limit, and 20 of its 178 solves took longer than t
 - [x] IDA* with pattern-database heuristics
 - [x] MCTS with two rollout heuristics
 - [x] Benchmark of BFS, IDA*, and MCTS grouped by optimal distance, with confidence intervals and memory
-- [ ] A* with a priority queue and a node-count comparison against IDA*
+- [x] A* with a priority queue, compared head to head with BFS, IDA*, and MCTS (24 scrambles)
+- [ ] Upload the A* solver and the head-to-head script to this repository
 - [ ] Combined permutation and orientation pattern database in the main benchmark
 - [ ] Learned heuristic (reinforcement learning), following DeepCubeA
 - [ ] Extend to the 3x3x3 cube
