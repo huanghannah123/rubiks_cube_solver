@@ -43,7 +43,7 @@ A separate run tested all four solvers on the same 24 scrambles (3 at each scram
 | IDA* | 24 of 24 | 24 of 24 | 42 | 0.20 s | 0.004 MB |
 | MCTS | 18 of 24 | 13 of 24 | 120,232 | 3.84 s | 32 MB |
 
-BFS missed one scramble because it was capped at 3,000,000 states. MCTS used all 50,000 iterations on 6 scrambles without finding a solution. The A* solver and the script for this run are being added to this repository.
+BFS missed one scramble because it was capped at 3,000,000 states. MCTS used all 50,000 iterations on 6 scrambles without finding a solution. The script for this run is [`cube_solver/four_solver_benchmark.py`](cube_solver/four_solver_benchmark.py). These numbers come from its first run on November 11 and will be replaced by the run on my laptop.
 
 ## Repository layout
 
@@ -53,6 +53,7 @@ BFS missed one scramble because it was capped at 3,000,000 states. MCTS used all
 | `cube_solver/rubiks_cube_analysis.py` | 24-sticker cube model, the corner-permutation pattern database (BFS over all 40,320 corner permutations), and the IDA* solver. |
 | `cube_solver/rubiks_cube_mcts.py` | MCTS with UCT selection and random rollouts, sticker-count rollout heuristic. |
 | `cube_solver/rubiks_cube_mcts_improved_heuristic.py` | The same MCTS with a corner-aware rollout heuristic. |
+| `cube_solver/four_solver_benchmark.py` | Head-to-head of BFS, A*, IDA*, and MCTS on the same 24 scrambles (3 at each scramble length 1 to 8). |
 | `cube_solver/isef_benchmark.py` | Benchmark of BFS, IDA*, and both MCTS versions; writes CSV files and six graphs. |
 | `cube_solver/isef_results/` | Benchmark output: `summary.txt`, `summary.csv`, `cases.csv`, `memory.csv`, and the graphs. |
 | `standalone_solvers/cube2x2_bfs.py` | A `Cube` class (corner permutation and orientation) and a BFS solver with tests. |
@@ -100,7 +101,8 @@ Limitations: IDA* has no time limit, and 24 of its 178 solves took longer than t
 - [x] MCTS with two rollout heuristics
 - [x] Benchmark of BFS, IDA*, and MCTS grouped by optimal distance, with confidence intervals and memory
 - [x] A* with a priority queue, compared head to head with BFS, IDA*, and MCTS (24 scrambles)
-- [ ] Upload the A* solver and the head-to-head script to this repository
+- [x] Upload the A* solver and the head-to-head script to this repository
+- [ ] Rerun the head-to-head on my laptop
 - [ ] Combined permutation and orientation pattern database in the main benchmark
 - [ ] Learned heuristic (reinforcement learning), following DeepCubeA
 - [ ] Extend to the 3x3x3 cube
