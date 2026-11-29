@@ -49,11 +49,11 @@ BFS missed one scramble because it was capped at 3,000,000 states. MCTS used all
 
 | Path | Contents |
 |---|---|
-| `isef_rubiks_cube.py` | The whole benchmark project in one file (cube model, IDA*, both MCTS versions, BFS, benchmark, graphs). Runs by itself. |
 | `cube_solver/rubiks_cube_analysis.py` | 24-sticker cube model, the corner-permutation pattern database (BFS over all 40,320 corner permutations), and the IDA* solver. |
 | `cube_solver/rubiks_cube_mcts.py` | MCTS with UCT selection and random rollouts, sticker-count rollout heuristic. |
 | `cube_solver/rubiks_cube_mcts_improved_heuristic.py` | The same MCTS with a corner-aware rollout heuristic. |
-| `cube_solver/isef_benchmark.py` | Benchmark of BFS, IDA*, and both MCTS versions; writes CSV files and six graphs. |
+| `cube_solver/mcts_improved.py` | MCTS with the pattern-database score, with and without guided rollouts. |
+| `cube_solver/isef_benchmark.py` | The main benchmark: BFS, A*, IDA*, combined-heuristic IDA*, and all four MCTS versions on the same positions; writes CSV files and six graphs. |
 | `cube_solver/isef_results/` | Benchmark output: `summary.txt`, `summary.csv`, `cases.csv`, `memory.csv`, and the graphs. |
 | `standalone_solvers/cube2x2_bfs.py` | A `Cube` class (corner permutation and orientation) and a BFS solver with tests. |
 | `standalone_solvers/cube2x2_ida.py` | IDA* with two pattern databases (corner permutation and corner orientation) combined with `max`. |
@@ -67,15 +67,11 @@ Python 3.8 or newer.
 ```bash
 pip install -r requirements.txt
 
-# All-in-one file
-python isef_rubiks_cube.py --demo      # solve one cube with IDA*, under a second
-python isef_rubiks_cube.py --quick     # small benchmark, about 2 minutes
-python isef_rubiks_cube.py             # full benchmark, about 45 minutes
-python isef_rubiks_cube.py --replot    # redraw graphs from a finished run
-
-# Same benchmark from the separate modules
+# Main benchmark (every solver on the same positions)
 cd cube_solver
-python isef_benchmark.py --quick
+python isef_benchmark.py --quick       # small test run, about 5 minutes
+python isef_benchmark.py               # full run, about 4 hours
+python isef_benchmark.py --replot      # redraw graphs from a finished run
 python rubiks_cube_analysis.py         # IDA* example solve and pattern database plots
 
 # Standalone solvers (standard library only)
@@ -98,7 +94,7 @@ Limitations: IDA* has no time limit, and 24 of its 178 solves took longer than t
 - [x] BFS solver and full state-space map (3,674,160 positions, God's number 11 in the half-turn metric)
 - [x] IDA* with pattern-database heuristics
 - [x] MCTS with two rollout heuristics
-- [x] Benchmark of BFS, IDA*, and MCTS grouped by optimal distance, with confidence intervals and memory
+- [x] One benchmark of every solver on the same positions, grouped by optimal distance, with confidence intervals and memory
 - [x] A* with a priority queue, compared head to head with BFS, IDA*, and MCTS (24 scrambles)
 - [ ] Upload the A* solver and the head-to-head script to this repository
 - [ ] Combined permutation and orientation pattern database in the main benchmark

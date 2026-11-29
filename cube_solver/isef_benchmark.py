@@ -1,14 +1,24 @@
 """
-ISEF benchmark for the 2x2x2 Rubik's Cube: BFS vs IDA* vs MCTS.
+ISEF benchmark for the 2x2x2 Rubik's Cube: every solver on the same positions.
+
+Solvers (all run on the same cube positions, with the same seed):
+    BFS                     breadth-first search, no heuristic (distances 1-5)
+    A*                      priority queue on f = g + h, corner-position table
+    IDA*                    rubiks_cube_analysis.py, corner-position table
+    IDA* (combined h)       same IDA*, h = max(corner position, corner orientation)
+    MCTS (sticker h)        rubiks_cube_mcts.py
+    MCTS (corner h)         rubiks_cube_mcts_improved_heuristic.py
+    MCTS (PDB h)            mcts_improved.py, pattern-database score
+    MCTS (PDB h + guided)   mcts_improved.py, pattern-database score and
+                            guided rollouts
 
 Put this file in the same folder as:
-    rubiks_cube_analysis.py                  (IDA* with corner-permutation PDB)
-    rubiks_cube_mcts.py                      (MCTS, sticker heuristic)
-    rubiks_cube_mcts_improved_heuristic.py   (MCTS, corner-aware heuristic)
+    rubiks_cube_analysis.py, rubiks_cube_mcts.py,
+    rubiks_cube_mcts_improved_heuristic.py, mcts_improved.py
 
 Run from the VS Code terminal:
-    python isef_benchmark.py              full run (about 45 minutes)
-    python isef_benchmark.py --quick      small test run (about 3 minutes)
+    python isef_benchmark.py              full run (about 4 hours)
+    python isef_benchmark.py --quick      small test run (about 5 minutes)
     python isef_benchmark.py --replot     redraw graphs from saved CSVs (seconds)
 
 Everything is written to isef_results/:
@@ -33,9 +43,12 @@ How this differs from compare_idastar_mcts.py, and why:
 6. Peak memory is measured with tracemalloc in a separate, untimed rerun of
    the identical search (same seed, same iteration count), so measuring
    memory does not slow down the timed runs.
-7. BFS (the baseline) runs for distances 1-5. Beyond that its visited set
+7. BFS (the control) runs for distances 1-5. Beyond that its visited set
    would need millions of states, which is the point it demonstrates.
    BFS also double-checks that every IDA* solution it covers is optimal.
+8. A* and the combined-heuristic IDA* must return the same optimal length as
+   IDA* on every position, or the run stops with an error. A* gives up after
+   --astar-max-states generated states so it cannot use all of the memory.
 
 Runtimes depend on the computer. Report the machine you ran it on.
 """
@@ -59,14 +72,23 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(BASE_DIR))
 
-SOLVERS = ["BFS", "IDA*", "MCTS (sticker h)", "MCTS (corner h)"]
+SOLVERS = ["BFS", "A*", "IDA*", "IDA* (combined h)", "MCTS (sticker h)",
+           "MCTS (corner h)", "MCTS (PDB h)", "MCTS (PDB h + guided)"]
 COLORS = {
+    "BFS": "#52514e",
+    "A*": "#7a4fc9",
     "IDA*": "#2a78d6",
+    "IDA* (combined h)": "#0b3f8a",
     "MCTS (sticker h)": "#eb6834",
     "MCTS (corner h)": "#1baf7a",
-    "BFS": "#52514e",
+    "MCTS (PDB h)": "#c9a227",
+    "MCTS (PDB h + guided)": "#b83280",
 }
-MARKERS = {"IDA*": "o", "MCTS (sticker h)": "s", "MCTS (corner h)": "^", "BFS": "D"}
+MARKERS = {"BFS": "D", "A*": "P", "IDA*": "o", "IDA* (combined h)": "*",
+           "MCTS (sticker h)": "s", "MCTS (corner h)": "^", "MCTS (PDB h)": "v",
+           "MCTS (PDB h + guided)": "X"}
+MCTS_NAMES = ["MCTS (sticker h)", "MCTS (corner h)", "MCTS (PDB h)",
+              "MCTS (PDB h + guided)"]
 
 
 # ---------------------------------------------------------------------------
@@ -77,6 +99,7 @@ def load_modules():
         import rubiks_cube_analysis as ida
     import rubiks_cube_mcts as mcts_sticker
     import rubiks_cube_mcts_improved_heuristic as mcts_corner
+    import mcts_improved
 
     # The three files each build their own cube model. Make sure they agree.
     for mod in (mcts_sticker, mcts_corner):
@@ -86,7 +109,7 @@ def load_modules():
         for name, perm, face in ida.ACTIONS:
             if theirs[name] != tuple(perm):
                 raise RuntimeError(f"{mod.__name__} disagrees on move {name}")
-    return ida, mcts_sticker, mcts_corner
+    return ida, mcts_sticker, mcts_corner, mcts_improved
 
 
 # ---------------------------------------------------------------------------
@@ -187,7 +210,102 @@ def bfs_solve(ida, start):
     return None, generated, len(parent), time.perf_counter() - t0
 
 
+def astar_solve(ida, start, h, max_states):
+    """
+    A*: always expand the waiting state with the lowest f = g + h, where g is
+    the moves made so far and h is the corner-position pattern database.
+    Uses the same move pruning as IDA* and stops (unsolved) after max_states
+    generated states, so a hard position cannot use up all the laptop's memory.
+    """
+    import heapq
+    t0 = time.perf_counter()
+    if start == ida.SOLVED:
+        return [], 0, 1, time.perf_counter() - t0
+    g = {start: 0}
+    parent = {start: None}                 # state -> (previous state, move, face)
+    heap = [(h(start), 0, 0, start)]
+    closed = set()
+    generated = counter = 0
+    while heap:
+        _, _, _, state = heapq.heappop(heap)
+        if state in closed:
+            continue
+        if state == ida.SOLVED:
+            path = []
+            while parent[state] is not None:
+                state, move, _ = parent[state]
+                path.append(move)
+            return path[::-1], generated, len(g), time.perf_counter() - t0
+        closed.add(state)
+        last_face = parent[state][2] if parent[state] else None
+        gs = g[state] + 1
+        for name, perm, face in ida.ACTIONS:
+            if ida.should_prune(last_face, face):
+                continue
+            nxt = ida.apply_move(state, perm)
+            generated += 1
+            if nxt in closed or gs >= g.get(nxt, 99):
+                continue
+            g[nxt] = gs
+            parent[nxt] = (state, name, face)
+            hn = h(nxt)
+            counter += 1
+            heapq.heappush(heap, (gs + hn, hn, counter, nxt))
+        if generated > max_states:
+            return None, generated, len(g), time.perf_counter() - t0
+    return None, generated, len(g), time.perf_counter() - t0
+
+
+def build_orientation_heuristic(ida):
+    """
+    Second pattern database: corner orientation only. Each sticker slot is
+    replaced by the axis (U/D, R/L, F/B) of the sticker sitting there, which
+    ignores where the corners are and keeps only how they are twisted. BFS
+    from the solved pattern gives the exact moves each pattern needs, so the
+    table never overestimates. Returns h_orientation(state).
+    """
+    axis = {"U": 0, "D": 0, "R": 1, "L": 1, "F": 2, "B": 2}
+    sticker_axis = tuple(axis[s[1]] for s in ida.STICKERS)
+
+    def pattern(state):
+        return tuple(sticker_axis[x] for x in state)
+
+    start = pattern(ida.SOLVED)
+    dist = {start: 0}
+    queue = collections.deque([start])
+    while queue:
+        cur = queue.popleft()
+        for _, perm, _ in ida.ACTIONS:
+            nxt = tuple(cur[perm[i]] for i in range(24))
+            if nxt not in dist:
+                dist[nxt] = dist[cur] + 1
+                queue.append(nxt)
+    return (lambda state: dist[pattern(state)]), len(dist), max(dist.values())
+
+
+def ida_solve(ida, state, max_depth, h=None):
+    """Run the project's IDAStarSolver, optionally with a different heuristic."""
+    original = ida.heuristic
+    if h is not None:
+        ida.heuristic = h                  # IDAStarSolver looks up heuristic() here
+    try:
+        solver = ida.IDAStarSolver()
+        solution = solver.solve(state, max_depth=max_depth, verbose=False)
+    finally:
+        ida.heuristic = original
+    return solution, solver
+
+
 def make_mcts(mod, rollout_depth, seed):
+    """mod is a module with MCTSCubeSolver, or ("pdb", improved_module, guided)."""
+    if isinstance(mod, tuple):
+        _, improved, guided = mod
+        rcm = improved.rcm
+        return improved.PDBMCTSSolver(
+            solved=rcm.SOLVED, actions=rcm.ACTIONS, apply_move=rcm.apply_move,
+            exploration=math.sqrt(2), rollout_depth=rollout_depth, seed=seed,
+            history_interval=0, guided_rollouts=guided,
+        )
     return mod.MCTSCubeSolver(
         solved=mod.SOLVED, actions=mod.ACTIONS, apply_move=mod.apply_move,
         exploration=math.sqrt(2), rollout_depth=rollout_depth, seed=seed,
@@ -320,7 +438,7 @@ def _percent():
 
 def draw_success(ax, summary, distances):
     lookup = {(s["optimal_distance"], s["solver"]): s for s in summary}
-    offsets = {"BFS": -0.15, "IDA*": -0.05, "MCTS (sticker h)": 0.05, "MCTS (corner h)": 0.15}
+    offsets = {name: (i - (len(SOLVERS) - 1) / 2) * 0.06 for i, name in enumerate(SOLVERS)}
     for solver in SOLVERS:
         pts = [(d, lookup[(d, solver)]) for d in distances if (d, solver) in lookup]
         if not pts:
@@ -384,9 +502,9 @@ def draw_memory(ax, summary, distances, pdb_kb):
             ax.plot(xs, ys, color=COLORS[solver], marker=MARKERS[solver],
                     markersize=7, linewidth=2, label=solver)
     ax.axhline(pdb_kb, color=COLORS["IDA*"], linestyle="--", linewidth=1.5)
-    ax.annotate(f"IDA* pattern database, built once: {pdb_kb / 1024:.1f} MB",
-                xy=(distances[-1], pdb_kb), xytext=(0, -13), textcoords="offset points",
-                ha="right", color="#52514e", fontsize=9)
+    ax.annotate(f"Corner pattern database (A*, IDA*), built once: {pdb_kb / 1024:.1f} MB",
+                xy=(distances[0], pdb_kb), xytext=(0, 5), textcoords="offset points",
+                ha="left", color="#52514e", fontsize=9)
     ax.set_yscale("log")
     ax.set_title("Peak memory during the search (median)")
     style_axis(ax, "Optimal solution length (moves)", "Kilobytes (log scale)", distances)
@@ -425,10 +543,11 @@ def make_figures(summary, cases, distances, pdb_kb, out_dir, subtitle):
         ("fig6_heuristic_accuracy.png", lambda ax: draw_heuristic(ax, cases, distances), False),
     ]
     for filename, draw, legend in panels:
-        fig, ax = plt.subplots(figsize=(8, 5.2))
+        fig, ax = plt.subplots(figsize=(10, 5.2))
         draw(ax)
         if legend:
-            ax.legend(frameon=False, fontsize=10)
+            ax.legend(frameon=False, fontsize=9.5, loc="upper left",
+                      bbox_to_anchor=(1.01, 1.0))
         fig.text(0.01, 0.005, subtitle, fontsize=8, color="#8a8984")
         fig.tight_layout(rect=(0, 0.03, 1, 1))
         fig.savefig(out_dir / filename, dpi=200)
@@ -437,12 +556,13 @@ def make_figures(summary, cases, distances, pdb_kb, out_dir, subtitle):
     fig, axes = plt.subplots(2, 3, figsize=(20, 11))
     for ax, (_, draw, legend) in zip(axes.flat, panels):
         draw(ax)
-        if legend:
-            ax.legend(frameon=False, fontsize=9)
-    fig.suptitle("2x2x2 Rubik's Cube: BFS vs IDA* vs MCTS, grouped by optimal distance",
+    handles, labels = axes.flat[0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="lower center", ncol=len(labels), frameon=False,
+               fontsize=10, bbox_to_anchor=(0.5, 0.015))
+    fig.suptitle("2x2x2 Rubik's Cube: every solver on the same positions, grouped by optimal distance",
                  fontsize=15, fontweight="bold")
     fig.text(0.01, 0.005, subtitle, fontsize=9, color="#8a8984")
-    fig.tight_layout(rect=(0, 0.02, 1, 0.97))
+    fig.tight_layout(rect=(0, 0.05, 1, 0.97))
     fig.savefig(out_dir / "all_figures.png", dpi=170)
     plt.close(fig)
 
@@ -467,26 +587,31 @@ def fmt(x, digits=3):
     return str(x)
 
 
-def write_text_summary(summary, rows, args, pdb_kb, machine, attempts, path):
+def write_text_summary(summary, rows, args, pdb_kb, machine, attempts, path,
+                       orient_size=None, orient_max=None):
     lines = [
         "2x2x2 Rubik's Cube search benchmark",
         f"Machine: {machine}",
         f"Positions per optimal distance: {args.per_bin} (distance 1 has only 18)   distances: 1-{args.max_distance}",
         f"MCTS budget: {args.mcts_time_limit:g} s or {args.mcts_iterations} iterations, "
         f"rollout depth {args.rollout_depth}",
-        f"BFS run for distances 1-{args.bfs_max_distance}",
+        f"BFS run for distances 1-{args.bfs_max_distance}; "
+        f"A* stops (unsolved) after {args.astar_max_states:,} generated states",
         f"Seed: {args.seed}   scrambles tried to fill the bins: {attempts}",
         f"IDA* pattern database (40,320 corner permutations): {pdb_kb / 1024:.1f} MB, built once",
+        (f"Corner-orientation pattern database: {orient_size:,} patterns, max distance "
+         f"{orient_max} (combined h = max of the two tables)" if orient_size else
+         "Combined h = max(corner position, corner orientation)"),
         "",
     ]
-    header = (f"{'dist':>4}  {'solver':<17}{'solved':>9}  {'95% CI':>10}  "
+    header = (f"{'dist':>4}  {'solver':<22}{'solved':>9}  {'95% CI':>10}  "
               f"{'median s':>9}  {'extra mv':>8}  {'states':>10}  {'mem KB':>9}")
     lines.append(header)
     lines.append("-" * len(header))
     for s in summary:
         ci = f"{s['success_ci95_low']:.0%}-{s['success_ci95_high']:.0%}"
         lines.append(
-            f"{s['optimal_distance']:>4}  {s['solver']:<17}"
+            f"{s['optimal_distance']:>4}  {s['solver']:<22}"
             f"{s['solved']:>4}/{s['cases']:<4}  {ci:>10}  "
             f"{fmt(s['median_seconds_solved']):>9}  "
             f"{fmt(s['mean_extra_moves_solved'], 2):>8}  "
@@ -502,6 +627,8 @@ def write_text_summary(summary, rows, args, pdb_kb, machine, attempts, path):
         f"Slowest IDA* solve: {max(r['seconds'] for r in ida_rows):.2f} s.",
         f"BFS agreed with IDA* on the optimal length of every position up to "
         f"distance {args.bfs_max_distance}.",
+        "A* and combined-heuristic IDA* matched IDA*'s optimal length on every "
+        "position they solved.",
     ]
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return "\n".join(lines)
@@ -551,7 +678,13 @@ def benchmark(args):
 
     t_start = time.perf_counter()
     print("Loading solvers and building the IDA* pattern database...")
-    ida, mcts_sticker, mcts_corner = load_modules()
+    ida, mcts_sticker, mcts_corner, mcts_improved = load_modules()
+    h_orient, orient_size, orient_max = build_orientation_heuristic(ida)
+
+    h_corner = ida.heuristic                # the corner-position table
+
+    def h_combined(state):
+        return max(h_corner(state), h_orient(state))
     out_dir = BASE_DIR / args.output_dir
     out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -566,12 +699,32 @@ def benchmark(args):
           f"1-{args.max_distance} (this is where IDA* runs)")
     cases, attempts = build_cases(ida, args.per_bin, args.max_distance, args.seed)
 
-    print("\nStep 2/3: running BFS and both MCTS versions on every position")
+    print("\nStep 2/3: running every other solver on the same positions")
     rows = []
-    mcts_versions = [("MCTS (sticker h)", mcts_sticker), ("MCTS (corner h)", mcts_corner)]
+    mcts_versions = [("MCTS (sticker h)", mcts_sticker), ("MCTS (corner h)", mcts_corner),
+                     ("MCTS (PDB h)", ("pdb", mcts_improved, False)),
+                     ("MCTS (PDB h + guided)", ("pdb", mcts_improved, True))]
     for c in cases:
         state, d = c["state"], c["optimal"]
         results = {"IDA*": c["ida"]}
+        # A* with the corner-position pattern database
+        path, generated, stored, secs = astar_solve(ida, state, h_corner,
+                                                    args.astar_max_states)
+        ok = path is not None and ida.apply_solution(state, path) == ida.SOLVED
+        if ok and len(path) != d:
+            raise RuntimeError(f"A* found {len(path)} moves but IDA* found {d}")
+        results["A*"] = {"solved": ok, "solution": path, "seconds": secs,
+                         "states_generated": generated, "nodes_expanded": stored,
+                         "iterations": None}
+        # IDA* with both pattern databases, h = max(corner position, orientation)
+        sol, solver = ida_solve(ida, state, d, h_combined)
+        ok = sol is not None and ida.apply_solution(state, sol) == ida.SOLVED
+        if not ok or len(sol) != d:
+            raise RuntimeError("combined-heuristic IDA* did not find the optimal length")
+        results["IDA* (combined h)"] = {
+            "solved": True, "solution": sol, "seconds": solver.elapsed_seconds,
+            "states_generated": solver.generated, "nodes_expanded": solver.nodes,
+            "iterations": len(solver.history)}
         if d <= args.bfs_max_distance:
             path, generated, stored, secs = bfs_solve(ida, state)
             ok = path is not None and ida.apply_solution(state, path) == ida.SOLVED
@@ -620,7 +773,10 @@ def benchmark(args):
         for c in [c for c in cases if c["optimal"] == d][: args.memory_cases]:
             state = c["state"]
             jobs = [("IDA*", lambda: ida.IDAStarSolver().solve(
-                state, max_depth=d, verbose=False))]
+                state, max_depth=d, verbose=False)),
+                    ("IDA* (combined h)", lambda: ida_solve(ida, state, d, h_combined)),
+                    ("A*", lambda: astar_solve(ida, state, h_corner,
+                                               args.astar_max_states))]
             if d <= args.bfs_max_distance:
                 jobs.append(("BFS", lambda: bfs_solve(ida, state)))
             for name, mod in mcts_versions:
@@ -638,7 +794,7 @@ def benchmark(args):
     write_csv(mem_rows, out_dir / "memory.csv")
     write_csv(summary, out_dir / "summary.csv")
     text = write_text_summary(summary, rows, args, pdb_kb, machine, attempts,
-                              out_dir / "summary.txt")
+                              out_dir / "summary.txt", orient_size, orient_max)
     subtitle = (f"{args.per_bin} positions per distance, seed {args.seed}, "
                 f"MCTS budget {args.mcts_time_limit:g} s. {machine}")
     make_figures(summary, cases, distances, pdb_kb, out_dir, subtitle)
@@ -656,7 +812,7 @@ def benchmark(args):
 
 def parse_args():
     p = argparse.ArgumentParser(
-        description="2x2x2 Rubik's Cube benchmark: BFS vs IDA* vs MCTS.")
+        description="2x2x2 Rubik's Cube benchmark: every solver on the same positions.")
     p.add_argument("--per-bin", type=int, default=20,
                    help="positions per optimal distance (default 20)")
     p.add_argument("--max-distance", type=int, default=9,
@@ -667,6 +823,8 @@ def parse_args():
                    help="seconds MCTS gets per position (default 5)")
     p.add_argument("--mcts-iterations", type=int, default=50_000)
     p.add_argument("--rollout-depth", type=int, default=20)
+    p.add_argument("--astar-max-states", type=int, default=5_000_000,
+                   help="A* gives up after this many generated states (default 5,000,000)")
     p.add_argument("--memory-cases", type=int, default=3,
                    help="positions per distance used for memory (default 3)")
     p.add_argument("--seed", type=int, default=2026)
