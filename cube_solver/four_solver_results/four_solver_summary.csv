@@ -1,0 +1,5 @@
+solver,cubes,solved,optimal,median_nodes,max_nodes,median_seconds,max_seconds,median_peak_memory_mb,max_peak_memory_mb
+BFS,24,23,23,21533,3000001,0.0745,9.742,6.5305,539.612
+A*,24,24,24,144,13503,0.0006,0.056,0.0455,5.802
+IDA*,24,24,24,42,24633,0.0002,0.077,0.002,0.003
+MCTS,24,17,12,120232,725970,0.8146,5.0,3.785,22.667
