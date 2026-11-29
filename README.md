@@ -10,7 +10,7 @@ Do more advanced search methods (BFS, then A* and IDA*, then pattern-database ID
 
 ## Results
 
-The benchmark tested 178 cube positions, 20 at each optimal distance from 1 to 9 moves (only 18 positions are 1 move from solved). Positions are grouped by their true optimal distance, which IDA* finds and BFS confirms up to distance 5. Grouping by scramble length would be misleading, because a 7-move scramble can be only 4 moves from solved.
+The benchmark tested 178 cube positions, 20 at each optimal distance from 1 to 9 moves (18 at distance 1, one for each of the 18 moves). Positions are grouped by their true optimal distance, which IDA* finds and BFS confirms up to distance 5. Grouping by scramble length would be misleading, because a 7-move scramble can be only 4 moves from solved.
 
 | Optimal distance | Solver | Solved | Median time (solved runs) | Median peak memory |
 |---|---|---|---|---|
