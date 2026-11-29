@@ -1,0 +1,13 @@
+2x2x2 Rubik's Cube: BFS, A*, IDA*, and MCTS on the same scrambles
+Machine: AMD64 Family 25 Model 117 Stepping 2, AuthenticAMD, Windows, Python 3.15.1
+Cubes: 24 scrambles, 3 at each scramble length 1-8 (seed 2026)
+BFS stops after 3,000,000 generated states. MCTS budget: 5 s or 50,000 iterations.
+Memory: tracemalloc peak during the search; the pattern database is not counted.
+
+solver  solved  optimal  median nodes  slowest s   peak MB
+BFS      23/24    23/24        21,533      9.742   539.612
+A*       24/24    24/24           144      0.056     5.802
+IDA*     24/24    24/24            42      0.077     0.003
+MCTS     17/24    12/24       120,232        5.0    22.667
+
+MCTS failures: 7 (0 used all 50,000 iterations, 7 ran out the 5 s limit)

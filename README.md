@@ -34,16 +34,16 @@ All six graphs, the summary table, and the raw CSV data are in [`cube_solver/ise
 
 ### Head-to-head with A*
 
-A separate run tested all four solvers on the same 24 scrambles (3 at each scramble length). Memory is the Python `tracemalloc` peak, without the pattern database.
+A separate run tested all four solvers on the same 24 scrambles (3 at each scramble length from 1 to 8, seed 2026), on the same laptop. Memory is the Python `tracemalloc` peak, without the pattern database.
 
 | Solver | Solved | Shortest path | Median states | Slowest solve | Peak memory |
 |---|---|---|---|---|---|
-| BFS | 23 of 24 | 23 of 24 | 21,533 | 4.81 s | 509 MB |
-| A* | 24 of 24 | 24 of 24 | 144 | 0.11 s | 5.6 MB |
-| IDA* | 24 of 24 | 24 of 24 | 42 | 0.20 s | 0.004 MB |
-| MCTS | 18 of 24 | 13 of 24 | 120,232 | 3.84 s | 32 MB |
+| BFS | 23 of 24 | 23 of 24 | 21,533 | 9.74 s | 540 MB |
+| A* | 24 of 24 | 24 of 24 | 144 | 0.06 s | 5.8 MB |
+| IDA* | 24 of 24 | 24 of 24 | 42 | 0.08 s | 0.003 MB |
+| MCTS | 17 of 24 | 12 of 24 | 120,232 | 5.00 s | 23 MB |
 
-BFS missed one scramble because it was capped at 3,000,000 states. MCTS used all 50,000 iterations on 6 scrambles without finding a solution. The script for this run is [`cube_solver/four_solver_benchmark.py`](cube_solver/four_solver_benchmark.py). These numbers come from its first run on November 11 and will be replaced by the run on my laptop.
+BFS missed one scramble because it was capped at 3,000,000 states. MCTS ran out its 5-second limit on 7 scrambles without finding a solution. The script for this run is [`cube_solver/four_solver_benchmark.py`](cube_solver/four_solver_benchmark.py). Its output, including the machine it ran on, is in [`cube_solver/four_solver_results/`](cube_solver/four_solver_results/).
 
 ## Repository layout
 
@@ -102,7 +102,6 @@ Limitations: IDA* has no time limit, and 24 of its 178 solves took longer than t
 - [x] Benchmark of BFS, IDA*, and MCTS grouped by optimal distance, with confidence intervals and memory
 - [x] A* with a priority queue, compared head to head with BFS, IDA*, and MCTS (24 scrambles)
 - [x] Upload the A* solver and the head-to-head script to this repository
-- [ ] Rerun the head-to-head on my laptop
 - [ ] Combined permutation and orientation pattern database in the main benchmark
 - [ ] Learned heuristic (reinforcement learning), following DeepCubeA
 - [ ] Extend to the 3x3x3 cube
