@@ -14,21 +14,21 @@ The benchmark tested 178 cube positions, 20 at each optimal distance from 1 to 9
 
 | Optimal distance | Solver | Solved | Median time (solved runs) | Median peak memory |
 |---|---|---|---|---|
-| 5 moves | BFS | 20 of 20 | 0.41 s | 38 MB |
-| 5 moves | IDA* | 20 of 20 | 0.0014 s | 0.11 MB |
-| 5 moves | MCTS, sticker heuristic | 12 of 20 | 1.05 s | 31 MB |
-| 5 moves | MCTS, corner heuristic | 4 of 20 | 1.36 s | 20 MB |
-| 9 moves | IDA* | 20 of 20 | 10.7 s | 0.20 MB |
-| 9 moves | MCTS, either heuristic | 0 of 20 | (none solved) | 20 to 31 MB |
+| 5 moves | BFS | 20 of 20 | 0.51 s | 40 MB |
+| 5 moves | IDA* | 20 of 20 | 0.0020 s | 0.003 MB (2.7 KB) |
+| 5 moves | MCTS, sticker heuristic | 12 of 20 | 1.34 s | 28 MB |
+| 5 moves | MCTS, corner heuristic | 4 of 20 | 1.76 s | 16 MB |
+| 9 moves | IDA* | 20 of 20 | 14.7 s | 0.005 MB (5.1 KB) |
+| 9 moves | MCTS, either heuristic | 0 of 20 | (none solved) | 14 to 28 MB |
 
 Findings so far:
 
 1. IDA* solved all 178 positions, and every solution was optimal. BFS agreed with IDA* on the optimal length of every position it ran on (distances 1 to 5).
-2. BFS also finds optimal solutions, but at distance 5 it already used about 340 times more memory than IDA*. It was not run past distance 5 because its visited set grows into the millions of states.
-3. MCTS solved every position up to 4 moves, then dropped to 12 of 20 at 5 moves, 3 of 20 at 6, and none from 7 to 9 within a 5-second budget. When it did solve a position, its solutions averaged up to 5 moves longer than optimal.
+2. BFS also finds optimal solutions, but at distance 5 it already used 40 MB, while IDA* used under 3 KB of search memory (plus its 5.6 MB pattern database, built once). It was not run past distance 5 because its visited set grows into the millions of states.
+3. The sticker-heuristic MCTS solved every position up to 3 moves and 19 of 20 at 4 moves, then dropped to 12 of 20 at 5 moves, 3 of 20 at 6, and none from 7 to 9 within a 5-second budget. The corner-heuristic MCTS did worse from 4 moves on (18, 4, and 1 of 20 at distances 4 to 6). When it did solve a position, its solutions averaged up to 5 moves longer than optimal.
 4. Heuristic quality drives IDA*'s speed. The corner-permutation pattern database ignores orientation, so it underestimates more as positions get harder (graph 6), and IDA*'s work grows quickly after distance 7. Adding a second pattern database for corner orientation and taking the larger of the two values cut the search for the sample scramble `R U R2 F D F2 U` from 3,126 nodes to 70 nodes, with the same 6-move optimal solution.
 
-All six graphs, the summary table, and the raw CSV data are in [`cube_solver/isef_results/`](cube_solver/isef_results/). The computer used for the run is listed at the top of `summary.txt`.
+All six graphs, the summary table, and the raw CSV data are in [`cube_solver/isef_results/`](cube_solver/isef_results/). The run used my laptop (Asus Zenbook 14, AMD Ryzen 7, Windows); the processor and Python version are listed at the top of `summary.txt`.
 
 ![Benchmark results](cube_solver/isef_results/all_figures.png)
 
@@ -91,7 +91,7 @@ python standalone_solvers/cube2x2_ida.py
 - Statistics: success rates carry 95% Wilson confidence intervals. Runtime is reported for solved runs only, because a failed MCTS run always lasts its full time limit. Search work is counted as cube states generated, including MCTS rollout states. Peak memory is measured with Python's `tracemalloc` in a separate, untimed rerun of the identical search.
 - Every random choice is seeded (seed 2026), so the benchmark is reproducible.
 
-Limitations: IDA* has no time limit, and 20 of its 178 solves took longer than the 5 seconds MCTS received (the slowest took 74 seconds). The sticker-heuristic MCTS reached its 50,000-iteration cap in about 3.9 seconds, while the slower corner heuristic ran the full 5 seconds at about 32,500 iterations, so the two MCTS versions did not search equal amounts. `tracemalloc` does not count Python's recursion stack, so IDA*'s search memory reads slightly low.
+Limitations: IDA* has no time limit, and 24 of its 178 solves took longer than the 5 seconds MCTS received (the slowest took 118 seconds). On failed positions both MCTS versions usually ran the full 5 seconds, but the sticker version reached a median of about 44,000 iterations and the slower corner version about 25,000, so the two MCTS versions did not search equal amounts. `tracemalloc` does not count Python's recursion stack, so IDA*'s search memory reads slightly low.
 
 ## Roadmap
 
