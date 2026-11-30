@@ -6,7 +6,7 @@ This project measures how much each step up in search strategy helps when solvin
 
 ## Research question
 
-Do more advanced search methods (BFS, then A* and IDA*, then pattern-database IDA*, then MCTS, and later reinforcement learning) solve the cube more efficiently? Efficiency is measured three ways: accuracy (how often a solver finds a solution, and whether it is the shortest one), run time, and memory use.
+Do more advanced search methods (BFS, then A* and IDA*, then pattern-database IDA*, then MCTS) solve the cube more efficiently? Efficiency is measured three ways: accuracy (how often a solver finds a solution, and whether it is the shortest one), run time, and memory use.
 
 ## Results
 
@@ -103,9 +103,9 @@ Limitations: IDA* has no time limit, and 24 of its 178 solves took longer than t
 - [x] A* with a priority queue, compared head to head with BFS, IDA*, and MCTS (24 scrambles)
 - [x] Upload the A* solver and the head-to-head script to this repository
 - [ ] Combined permutation and orientation pattern database in the main benchmark
-- [ ] Learned heuristic (reinforcement learning), following DeepCubeA
+- [ ] Weighted A* (f = 0.5g + h) as an extra comparison
 - [ ] Extend to the 3x3x3 cube
 
 ## Key sources
 
-The full annotated list is in [`docs/research_sources.md`](docs/research_sources.md). The core references are Hart, Nilsson, and Raphael (1968) for A*; Korf (1985) for IDA*; Culberson and Schaeffer (1998) and Korf (1997) for pattern databases; Kocsis and Szepesvari (2006) and Browne et al. (2012) for Monte Carlo Tree Search; and Agostinelli et al. (2019) for learned heuristics.
+The full annotated list is in [`docs/research_sources.md`](docs/research_sources.md). The core references are Hart, Nilsson, and Raphael (1968) for A*; Korf (1985) for IDA*; Culberson and Schaeffer (1998) and Korf (1997) for pattern databases; Kocsis and Szepesvari (2006) and Browne et al. (2012) for Monte Carlo Tree Search; and Agostinelli et al. (2019) for DeepCubeA, a learned heuristic used for comparison.
