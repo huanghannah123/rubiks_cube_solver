@@ -15,9 +15,11 @@ The benchmark tested 178 cube positions, 20 at each optimal distance from 1 to 9
 | Optimal distance | Solver | Solved | Median time (solved runs) | Median peak memory |
 |---|---|---|---|---|
 | 5 moves | BFS | 20 of 20 | 0.51 s | 40 MB |
+| 5 moves | A* | 20 of 20 | 0.0035 s | 0.57 MB |
 | 5 moves | IDA* | 20 of 20 | 0.0020 s | 0.003 MB (2.7 KB) |
 | 5 moves | MCTS, sticker heuristic | 12 of 20 | 1.34 s | 28 MB |
 | 5 moves | MCTS, corner heuristic | 4 of 20 | 1.76 s | 16 MB |
+| 9 moves | A* | 20 of 20 | 8.73 s | 885 MB |
 | 9 moves | IDA* | 20 of 20 | 14.7 s | 0.005 MB (5.1 KB) |
 | 9 moves | MCTS, either heuristic | 0 of 20 | (none solved) | 14 to 28 MB |
 
@@ -26,15 +28,16 @@ Findings so far:
 1. IDA* solved all 178 positions, and every solution was optimal. BFS agreed with IDA* on the optimal length of every position it ran on (distances 1 to 5).
 2. BFS also finds optimal solutions, but at distance 5 it already used 40 MB, while IDA* used under 3 KB of search memory (plus its 5.6 MB pattern database, built once). It was not run past distance 5 because its visited set grows into the millions of states.
 3. The sticker-heuristic MCTS solved every position up to 3 moves and 19 of 20 at 4 moves, then dropped to 12 of 20 at 5 moves, 3 of 20 at 6, and none from 7 to 9 within a 5-second budget. The corner-heuristic MCTS did worse from 4 moves on (18, 4, and 1 of 20 at distances 4 to 6). When it did solve a position, its solutions averaged up to 5 moves longer than optimal.
-4. Heuristic quality drives IDA*'s speed. The corner-permutation pattern database ignores orientation, so it underestimates more as positions get harder (graph 6), and IDA*'s work grows quickly after distance 7. Adding a second pattern database for corner orientation and taking the larger of the two values cut the search for the sample scramble `R U R2 F D F2 U` from 3,126 nodes to 70 nodes, with the same 6-move optimal solution.
+4. A* used the same pattern database as IDA* and also solved all 178 positions with optimal solutions. It never searches a state twice, so on the hardest (9-move) positions it generated fewer states than IDA* (median 3.7 million against 6.2 million) and finished faster (median 8.7 s against 14.7 s; slowest 11 s against 118 s). The cost is memory: A* keeps every state it reaches, so its peak memory grew to 885 MB at distance 9, while IDA* stayed near 5 KB. A* was added after the main run with `--add-astar`, on the same 178 positions, and was timed on a different computer (listed in `summary.txt`); its states and memory do not depend on the computer.
+5. Heuristic quality drives IDA*'s speed. The corner-permutation pattern database ignores orientation, so it underestimates more as positions get harder (graph 6), and IDA*'s work grows quickly after distance 7. Adding a second pattern database for corner orientation and taking the larger of the two values cut the search for the sample scramble `R U R2 F D F2 U` from 3,126 nodes to 70 nodes, with the same 6-move optimal solution.
 
 All six graphs, the summary table, and the raw CSV data are in [`cube_solver/isef_results/`](cube_solver/isef_results/). The run used my laptop (Asus Zenbook 14, AMD Ryzen 7, Windows); the processor and Python version are listed at the top of `summary.txt`.
 
 ![Benchmark results](cube_solver/isef_results/all_figures.png)
 
-### Head-to-head with A*
+### Earlier pilot run with A* (24 scrambles)
 
-A separate run tested all four solvers on the same 24 scrambles (3 at each scramble length from 1 to 8, seed 2026), on the same laptop. Memory is the Python `tracemalloc` peak, without the pattern database.
+Before A* joined the 178-position benchmark, a separate run tested all four solvers on the same 24 scrambles (3 at each scramble length from 1 to 8, seed 2026), on the same laptop. Memory is the Python `tracemalloc` peak, without the pattern database.
 
 | Solver | Solved | Shortest path | Median states | Slowest solve | Peak memory |
 |---|---|---|---|---|---|
@@ -49,12 +52,12 @@ BFS missed one scramble because it was capped at 3,000,000 states. MCTS ran out 
 
 | Path | Contents |
 |---|---|
-| `isef_rubiks_cube.py` | The whole benchmark project in one file (cube model, IDA*, both MCTS versions, BFS, benchmark, graphs). Runs by itself. |
+| `isef_rubiks_cube.py` | The whole benchmark project in one file (cube model, IDA*, A*, both MCTS versions, BFS, benchmark, graphs). Runs by itself. |
 | `cube_solver/rubiks_cube_analysis.py` | 24-sticker cube model, the corner-permutation pattern database (BFS over all 40,320 corner permutations), and the IDA* solver. |
 | `cube_solver/rubiks_cube_mcts.py` | MCTS with UCT selection and random rollouts, sticker-count rollout heuristic. |
 | `cube_solver/rubiks_cube_mcts_improved_heuristic.py` | The same MCTS with a corner-aware rollout heuristic. |
 | `cube_solver/four_solver_benchmark.py` | Head-to-head of BFS, A*, IDA*, and MCTS on the same 24 scrambles (3 at each scramble length 1 to 8). |
-| `cube_solver/isef_benchmark.py` | Benchmark of BFS, IDA*, and both MCTS versions; writes CSV files and six graphs. |
+| `cube_solver/isef_benchmark.py` | Benchmark of BFS, A*, IDA*, and both MCTS versions; writes CSV files and six graphs. `--add-astar` adds A* to a finished run. |
 | `cube_solver/isef_results/` | Benchmark output: `summary.txt`, `summary.csv`, `cases.csv`, `memory.csv`, and the graphs. |
 | `standalone_solvers/cube2x2_bfs.py` | A `Cube` class (corner permutation and orientation) and a BFS solver with tests. |
 | `standalone_solvers/cube2x2_ida.py` | IDA* with two pattern databases (corner permutation and corner orientation) combined with `max`. |
@@ -72,6 +75,7 @@ pip install -r requirements.txt
 python isef_rubiks_cube.py --demo      # solve one cube with IDA*, under a second
 python isef_rubiks_cube.py --quick     # small benchmark, about 2 minutes
 python isef_rubiks_cube.py             # full benchmark, about 45 minutes
+python isef_rubiks_cube.py --add-astar # add A* to a finished run, about 6 to 10 minutes
 python isef_rubiks_cube.py --replot    # redraw graphs from a finished run
 
 # Same benchmark from the separate modules
@@ -102,6 +106,8 @@ Limitations: IDA* has no time limit, and 24 of its 178 solves took longer than t
 - [x] Benchmark of BFS, IDA*, and MCTS grouped by optimal distance, with confidence intervals and memory
 - [x] A* with a priority queue, compared head to head with BFS, IDA*, and MCTS (24 scrambles)
 - [x] Upload the A* solver and the head-to-head script to this repository
+- [x] A* added to the 178-position benchmark (all 178 solved optimally)
+- [ ] Retime A* on the same laptop as the other solvers
 - [ ] Combined permutation and orientation pattern database in the main benchmark
 - [ ] Weighted A* (f = 0.5g + h) as an extra comparison
 - [ ] Extend to the 3x3x3 cube
