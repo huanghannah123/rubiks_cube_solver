@@ -63,6 +63,7 @@ BFS missed one scramble because it was capped at 3,000,000 states. MCTS ran out 
 | `standalone_solvers/cube2x2_ida.py` | IDA* with two pattern databases (corner permutation and corner orientation) combined with `max`. |
 | `graph_search_basics/` | BFS, DFS, and A* on small graphs and a grid: the starting point before the cube. The BFS and DFS examples are adapted from GeeksforGeeks (credited in the files). |
 | `docs/research_sources.md` | Annotated bibliography. |
+| `docs/presentation_script.md` | Five-minute judging script and judge questions with simple and expert answers, matched to the 178-position results. |
 
 ## How to run
 
