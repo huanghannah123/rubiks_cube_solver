@@ -1,5 +1,5 @@
 """
-2x2x2 Rubik's Cube search project: BFS vs IDA* vs MCTS, all in one file.
+2x2x2 Rubik's Cube search project: BFS vs A* vs IDA* vs MCTS, all in one file.
 Hannah Huang, ISEF project:
 "A Comparative Analysis of Heuristic and Pattern Database Search Algorithms
 for Optimal Solving of the Rubik's Cube State Space"
@@ -18,6 +18,7 @@ Run:
     python isef_rubiks_cube.py --demo       solve one scrambled cube with IDA* (seconds)
     python isef_rubiks_cube.py --quick      small benchmark, about 2 minutes
     python isef_rubiks_cube.py              full benchmark, about 45 minutes
+    python isef_rubiks_cube.py --add-astar  add A* to a finished run, about 10 minutes
     python isef_rubiks_cube.py --replot     redraw graphs from a finished run's CSVs
 
 Results go to isef_results/ (or isef_results_quick/) next to this file:
@@ -37,6 +38,7 @@ from __future__ import annotations
 import argparse
 import collections
 import csv
+import heapq
 import math
 import platform
 import random
@@ -51,14 +53,15 @@ import numpy as np
 
 BASE_DIR = Path(__file__).resolve().parent
 
-SOLVERS = ["BFS", "IDA*", "MCTS (sticker h)", "MCTS (corner h)"]
+SOLVERS = ["BFS", "A*", "IDA*", "MCTS (sticker h)", "MCTS (corner h)"]
 COLORS = {
     "IDA*": "#2a78d6",
     "MCTS (sticker h)": "#eb6834",
     "MCTS (corner h)": "#1baf7a",
     "BFS": "#52514e",
+    "A*": "#8b5cf6",
 }
-MARKERS = {"IDA*": "o", "MCTS (sticker h)": "s", "MCTS (corner h)": "^", "BFS": "D"}
+MARKERS = {"IDA*": "o", "MCTS (sticker h)": "s", "MCTS (corner h)": "^", "BFS": "D", "A*": "P"}
 
 
 # #############################################################################
@@ -1195,6 +1198,76 @@ def bfs_solve(ida, start):
     return None, generated, len(parent), time.perf_counter() - t0
 
 
+ASTAR_STATE_LIMIT = 5_000_000   # A* gives up if it stores more states than this
+
+
+def astar_solve(ida, start, state_limit=ASTAR_STATE_LIMIT):
+    """
+    A* search from the start state to SOLVED.
+
+    A* always expands the stored state with the lowest f = g + h, where
+    g = moves made so far and h = the corner pattern database (the same
+    heuristic IDA* uses). h never overestimates and changes by at most 1
+    per move, so the first time SOLVED comes off the queue its path is the
+    shortest one.
+
+    Unlike IDA*, A* remembers every state it has reached (the open queue
+    plus the closed set). It never searches the same state twice, but its
+    memory grows with the search. That trade is what the benchmark tests.
+
+    Returns (path, states_generated, states_expanded, states_stored, seconds).
+    path is None if A* stores more than state_limit states.
+    """
+    t0 = time.perf_counter()
+    if start == ida.SOLVED:
+        return [], 0, 0, 1, time.perf_counter() - t0
+    g = {start: 0}                  # best known moves from the start
+    parent = {start: None}          # state -> (previous state, move)
+    tie = 0                         # equal f values come out first-in, first-out
+    heap = [(ida.heuristic(start), 0, tie, start, None)]
+    closed = set()
+    generated = 0
+    while heap:
+        _, gs, _, state, last_face = heapq.heappop(heap)
+        if state in closed:
+            continue                # an older, longer copy of this state
+        if state == ida.SOLVED:
+            path = []
+            while parent[state] is not None:
+                state, move = parent[state]
+                path.append(move)
+            return path[::-1], generated, len(closed), len(g), time.perf_counter() - t0
+        closed.add(state)
+        for name, perm, face in ida.ACTIONS:
+            if face == last_face:   # turning the same face twice is never needed
+                continue
+            nxt = ida.apply_move(state, perm)
+            generated += 1
+            ng = gs + 1
+            if nxt in closed or ng >= g.get(nxt, math.inf):
+                continue
+            g[nxt] = ng
+            parent[nxt] = (state, name)
+            tie += 1
+            heapq.heappush(heap, (ng + ida.heuristic(nxt), ng, tie, nxt, face))
+        if len(g) > state_limit:
+            break
+    return None, generated, len(closed), len(g), time.perf_counter() - t0
+
+
+def run_astar(ida, state, optimal):
+    """Run A* on one position and check its answer against the optimal length."""
+    path, generated, expanded, stored, secs = astar_solve(ida, state)
+    ok = path is not None and ida.apply_solution(state, path) == ida.SOLVED
+    if ok and len(path) != optimal:
+        raise RuntimeError(f"A* found {len(path)} moves but IDA* found {optimal}")
+    return {
+        "solved": ok, "solution": path if ok else None, "seconds": secs,
+        "states_generated": generated, "nodes_expanded": expanded,
+        "iterations": None, "states_stored": stored,
+    }
+
+
 def make_mcts(mod, rollout_depth, seed):
     return mod.MCTSCubeSolver(
         solved=mod.SOLVED, actions=mod.ACTIONS, apply_move=mod.apply_move,
@@ -1328,7 +1401,8 @@ def _percent():
 
 def draw_success(ax, summary, distances):
     lookup = {(s["optimal_distance"], s["solver"]): s for s in summary}
-    offsets = {"BFS": -0.15, "IDA*": -0.05, "MCTS (sticker h)": 0.05, "MCTS (corner h)": 0.15}
+    offsets = {"BFS": -0.2, "A*": -0.1, "IDA*": 0.0,
+               "MCTS (sticker h)": 0.1, "MCTS (corner h)": 0.2}
     for solver in SOLVERS:
         pts = [(d, lookup[(d, solver)]) for d in distances if (d, solver) in lookup]
         if not pts:
@@ -1392,7 +1466,7 @@ def draw_memory(ax, summary, distances, pdb_kb):
             ax.plot(xs, ys, color=COLORS[solver], marker=MARKERS[solver],
                     markersize=7, linewidth=2, label=solver)
     ax.axhline(pdb_kb, color=COLORS["IDA*"], linestyle="--", linewidth=1.5)
-    ax.annotate(f"IDA* pattern database, built once: {pdb_kb / 1024:.1f} MB",
+    ax.annotate(f"Pattern database for A* and IDA*, built once: {pdb_kb / 1024:.1f} MB",
                 xy=(distances[-1], pdb_kb), xytext=(0, -13), textcoords="offset points",
                 ha="right", color="#52514e", fontsize=9)
     ax.set_yscale("log")
@@ -1447,7 +1521,7 @@ def make_figures(summary, cases, distances, pdb_kb, out_dir, subtitle):
         draw(ax)
         if legend:
             ax.legend(frameon=False, fontsize=9)
-    fig.suptitle("2x2x2 Rubik's Cube: BFS vs IDA* vs MCTS, grouped by optimal distance",
+    fig.suptitle("2x2x2 Rubik's Cube: BFS vs A* vs IDA* vs MCTS, grouped by optimal distance",
                  fontsize=15, fontweight="bold")
     fig.text(0.01, 0.005, subtitle, fontsize=9, color="#8a8984")
     fig.tight_layout(rect=(0, 0.02, 1, 0.97))
@@ -1475,7 +1549,8 @@ def fmt(x, digits=3):
     return str(x)
 
 
-def write_text_summary(summary, rows, args, pdb_kb, machine, attempts, path):
+def write_text_summary(summary, rows, args, pdb_kb, machine, attempts, path,
+                       header=None):
     lines = [
         "2x2x2 Rubik's Cube search benchmark",
         f"Machine: {machine}",
@@ -1487,6 +1562,8 @@ def write_text_summary(summary, rows, args, pdb_kb, machine, attempts, path):
         f"IDA* pattern database (40,320 corner permutations): {pdb_kb / 1024:.1f} MB, built once",
         "",
     ]
+    if header is not None:
+        lines = list(header) + [""]
     header = (f"{'dist':>4}  {'solver':<17}{'solved':>9}  {'95% CI':>10}  "
               f"{'median s':>9}  {'extra mv':>8}  {'states':>10}  {'mem KB':>9}")
     lines.append(header)
@@ -1511,6 +1588,14 @@ def write_text_summary(summary, rows, args, pdb_kb, machine, attempts, path):
         f"BFS agreed with IDA* on the optimal length of every position up to "
         f"distance {args.bfs_max_distance}.",
     ]
+    astar_rows = [r for r in rows if r["solver"] == "A*"]
+    if astar_rows:
+        a_ok = [r for r in astar_rows if r["solved"]]
+        lines += [
+            f"A* solved {len(a_ok)}/{len(astar_rows)} positions, "
+            f"{sum(r['extra_moves'] == 0 for r in a_ok)} of them optimal. "
+            f"Slowest A* solve: {max(r['seconds'] for r in astar_rows):.2f} s.",
+        ]
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return "\n".join(lines)
 
@@ -1518,6 +1603,97 @@ def write_text_summary(summary, rows, args, pdb_kb, machine, attempts, path):
 # ---------------------------------------------------------------------------
 # Main
 # ---------------------------------------------------------------------------
+def _typed(row):
+    """Turn one cases.csv row (all strings) back into numbers and booleans."""
+    out = dict(row)
+    for k in ("case_id", "optimal", "initial_h", "solution_length", "extra_moves",
+              "states_generated", "nodes_expanded", "iterations"):
+        if k in out:
+            out[k] = int(float(out[k])) if out[k] not in ("", None) else None
+    out["seconds"] = float(out["seconds"])
+    out["solved"] = out["solved"] in (True, "True")
+    return out
+
+
+def add_astar(args):
+    """
+    Add A* to a finished run without rerunning anything else.
+
+    Reads cases.csv from the output folder, rebuilds every position from its
+    saved scramble, runs A* on it, measures A* memory on the same positions
+    the other solvers used for memory, and rewrites the CSVs, summary and
+    graphs with A* included. BFS, IDA* and MCTS numbers stay exactly as they
+    were. Safe to run again: earlier A* rows are replaced.
+    """
+    import matplotlib
+    matplotlib.use("Agg")
+    t_start = time.perf_counter()
+    ida, _, _ = load_modules()
+    out_dir = BASE_DIR / args.output_dir
+    with (out_dir / "cases.csv").open(encoding="utf-8") as f:
+        rows = [_typed(r) for r in csv.DictReader(f) if r["solver"] != "A*"]
+    with (out_dir / "memory.csv").open(encoding="utf-8") as f:
+        mem_rows = [{"case_id": int(r["case_id"]), "optimal": int(r["optimal"]),
+                     "solver": r["solver"], "peak_bytes": int(r["peak_bytes"])}
+                    for r in csv.DictReader(f) if r["solver"] != "A*"]
+
+    cases = [r for r in rows if r["solver"] == "IDA*"]
+    print(f"Running A* on {len(cases)} positions from {out_dir.name}/cases.csv")
+    states = {}
+    for c in cases:
+        state = ida.scramble_cube(c["scramble"])
+        if ida.heuristic(state) != c["initial_h"]:
+            raise RuntimeError(f"case {c['case_id']}: scramble does not rebuild the same cube")
+        states[c["case_id"]] = state
+        r = run_astar(ida, state, c["optimal"])
+        rows.append({
+            "case_id": c["case_id"], "optimal": c["optimal"],
+            "initial_h": c["initial_h"], "scramble": c["scramble"], "solver": "A*",
+            "solved": r["solved"],
+            "solution_length": len(r["solution"]) if r["solved"] else None,
+            "extra_moves": len(r["solution"]) - c["optimal"] if r["solved"] else None,
+            "seconds": r["seconds"], "states_generated": r["states_generated"],
+            "nodes_expanded": r["nodes_expanded"], "iterations": None,
+            "solution": " ".join(r["solution"]) if r["solved"] else None,
+        })
+        print(f"  case {c['case_id']:>3}/{len(cases)}  d={c['optimal']}  "
+              f"A*={'ok' if r['solved'] else 'FAIL'} {r['seconds']:.2f}s  "
+              f"stored {r['states_stored']:,} states")
+
+    mem_ids = sorted({m["case_id"] for m in mem_rows if m["solver"] == "IDA*"})
+    print(f"\nMeasuring A* peak memory on the same {len(mem_ids)} positions "
+          "the other solvers used (untimed reruns)")
+    optimal_of = {c["case_id"]: c["optimal"] for c in cases}
+    for cid in mem_ids:
+        state = states[cid]
+        mem_rows.append({"case_id": cid, "optimal": optimal_of[cid], "solver": "A*",
+                         "peak_bytes": peak_memory(lambda: astar_solve(ida, state))})
+        print(f"  memory measured for case {cid} (d={optimal_of[cid]})")
+
+    order = {s: i for i, s in enumerate(SOLVERS)}
+    rows.sort(key=lambda r: (r["case_id"], order[r["solver"]]))
+    mem_rows.sort(key=lambda m: (m["optimal"], m["case_id"], order[m["solver"]]))
+    distances = sorted({c["optimal"] for c in cases})
+    summary = summarize(rows, mem_rows, distances)
+    write_csv(rows, out_dir / "cases.csv")
+    write_csv(mem_rows, out_dir / "memory.csv")
+    write_csv(summary, out_dir / "summary.csv")
+
+    old = (out_dir / "summary.txt").read_text(encoding="utf-8").splitlines()
+    header = old[: old.index("")]
+    header = [l for l in header if not l.startswith("A* added")]
+    machine = (f"{platform.processor() or platform.machine()}, {platform.system()}, "
+               f"Python {platform.python_version()}")
+    header.append(f"A* added later with --add-astar on: {machine}")
+    pdb_mb = float(next(l for l in header if "pattern database" in l)
+                   .split(":")[1].split("MB")[0])
+    text = write_text_summary(summary, rows, args, pdb_mb * 1024, machine, 0,
+                              out_dir / "summary.txt", header=header)
+    replot(args)
+    print("\n" + text)
+    print(f"\nA* run time: {(time.perf_counter() - t_start) / 60:.1f} minutes")
+
+
 def replot(args):
     """Redraw every figure from saved CSVs, without rerunning any search."""
     import matplotlib
@@ -1574,7 +1750,7 @@ def benchmark(args):
           f"1-{args.max_distance} (this is where IDA* runs)")
     cases, attempts = build_cases(ida, args.per_bin, args.max_distance, args.seed)
 
-    print("\nStep 2/3: running BFS and both MCTS versions on every position")
+    print("\nStep 2/3: running BFS, A*, and both MCTS versions on every position")
     rows = []
     mcts_versions = [("MCTS (sticker h)", mcts_sticker), ("MCTS (corner h)", mcts_corner)]
     for c in cases:
@@ -1590,6 +1766,7 @@ def benchmark(args):
                 "states_generated": generated, "nodes_expanded": stored,
                 "iterations": None,
             }
+        results["A*"] = run_astar(ida, state, d)
         for k, (name, mod) in enumerate(mcts_versions):
             seed = args.seed * 1000 + c["case_id"] * 10 + k
             r = run_mcts(mod, state, args.mcts_time_limit, args.mcts_iterations,
@@ -1631,6 +1808,7 @@ def benchmark(args):
                 state, max_depth=d, verbose=False))]
             if d <= args.bfs_max_distance:
                 jobs.append(("BFS", lambda: bfs_solve(ida, state)))
+            jobs.append(("A*", lambda: astar_solve(ida, state)))
             for name, mod in mcts_versions:
                 r = c["results"][name]
                 jobs.append((name, lambda mod=mod, r=r: make_mcts(
@@ -1664,7 +1842,7 @@ def benchmark(args):
 
 def parse_args():
     p = argparse.ArgumentParser(
-        description="2x2x2 Rubik's Cube project: BFS vs IDA* vs MCTS.")
+        description="2x2x2 Rubik's Cube project: BFS vs A* vs IDA* vs MCTS.")
     p.add_argument("--per-bin", type=int, default=20,
                    help="positions per optimal distance (default 20)")
     p.add_argument("--max-distance", type=int, default=9,
@@ -1683,6 +1861,8 @@ def parse_args():
                    help="small test run: 4 per distance, distances 1-7, 2 s MCTS")
     p.add_argument("--demo", action="store_true",
                    help="solve one example cube with IDA* and stop")
+    p.add_argument("--add-astar", action="store_true",
+                   help="add A* to a finished run (reuses its positions; about 10 minutes)")
     p.add_argument("--replot", action="store_true",
                    help="only redraw the figures from an earlier run's CSV files")
     p.add_argument("--show", action="store_true",
@@ -1705,6 +1885,8 @@ if __name__ == "__main__":
     arguments = parse_args()
     if arguments.demo:
         demo()
+    elif arguments.add_astar:
+        add_astar(arguments)
     elif arguments.replot:
         replot(arguments)
     else:
