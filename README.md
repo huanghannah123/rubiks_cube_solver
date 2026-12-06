@@ -15,11 +15,11 @@ The benchmark tested 178 cube positions, 20 at each optimal distance from 1 to 9
 | Optimal distance | Solver | Solved | Median time (solved runs) | Median peak memory |
 |---|---|---|---|---|
 | 5 moves | BFS | 20 of 20 | 0.51 s | 40 MB |
-| 5 moves | A* | 20 of 20 | 0.0035 s | 0.57 MB |
+| 5 moves | A* | 20 of 20 | 0.0053 s | 0.56 MB |
 | 5 moves | IDA* | 20 of 20 | 0.0020 s | 0.003 MB (2.7 KB) |
 | 5 moves | MCTS, sticker heuristic | 12 of 20 | 1.34 s | 28 MB |
 | 5 moves | MCTS, corner heuristic | 4 of 20 | 1.76 s | 16 MB |
-| 9 moves | A* | 20 of 20 | 8.73 s | 885 MB |
+| 9 moves | A* | 20 of 20 | 10.1 s | 927 MB |
 | 9 moves | IDA* | 20 of 20 | 14.7 s | 0.005 MB (5.1 KB) |
 | 9 moves | MCTS, either heuristic | 0 of 20 | (none solved) | 14 to 28 MB |
 
@@ -28,7 +28,7 @@ Findings so far:
 1. IDA* solved all 178 positions, and every solution was optimal. BFS agreed with IDA* on the optimal length of every position it ran on (distances 1 to 5).
 2. BFS also finds optimal solutions, but at distance 5 it already used 40 MB, while IDA* used under 3 KB of search memory (plus its 5.6 MB pattern database, built once). It was not run past distance 5 because its visited set grows into the millions of states.
 3. The sticker-heuristic MCTS solved every position up to 3 moves and 19 of 20 at 4 moves, then dropped to 12 of 20 at 5 moves, 3 of 20 at 6, and none from 7 to 9 within a 5-second budget. The corner-heuristic MCTS did worse from 4 moves on (18, 4, and 1 of 20 at distances 4 to 6). When it did solve a position, its solutions averaged up to 5 moves longer than optimal.
-4. A* used the same pattern database as IDA* and also solved all 178 positions with optimal solutions. It never searches a state twice, so on the hardest (9-move) positions it generated fewer states than IDA* (median 3.7 million against 6.2 million) and finished faster (median 8.7 s against 14.7 s; slowest 11 s against 118 s). The cost is memory: A* keeps every state it reaches, so its peak memory grew to 885 MB at distance 9, while IDA* stayed near 5 KB. A* was added after the main run with `--add-astar`, on the same 178 positions, and was timed on a different computer (listed in `summary.txt`); its states and memory do not depend on the computer.
+4. A* used the same pattern database as IDA* and also solved all 178 positions with optimal solutions. It never searches a state twice, so on the hardest (9-move) positions it generated fewer states than IDA* (median 3.7 million against 6.2 million) and finished faster (median 10.1 s against 14.7 s; slowest 12.7 s against 118 s). The cost is memory: A* keeps every state it reaches, so its peak memory grew to 927 MB at distance 9, while IDA* stayed near 5 KB. A* was added after the main run with `--add-astar`, on the same 178 positions and the same laptop.
 5. Heuristic quality drives IDA*'s speed. The corner-permutation pattern database ignores orientation, so it underestimates more as positions get harder (graph 6), and IDA*'s work grows quickly after distance 7. Adding a second pattern database for corner orientation and taking the larger of the two values cut the search for the sample scramble `R U R2 F D F2 U` from 3,126 nodes to 70 nodes, with the same 6-move optimal solution.
 
 All six graphs, the summary table, and the raw CSV data are in [`cube_solver/isef_results/`](cube_solver/isef_results/). The run used my laptop (Asus Zenbook 14, AMD Ryzen 7, Windows); the processor and Python version are listed at the top of `summary.txt`.
@@ -107,7 +107,7 @@ Limitations: IDA* has no time limit, and 24 of its 178 solves took longer than t
 - [x] A* with a priority queue, compared head to head with BFS, IDA*, and MCTS (24 scrambles)
 - [x] Upload the A* solver and the head-to-head script to this repository
 - [x] A* added to the 178-position benchmark (all 178 solved optimally)
-- [ ] Retime A* on the same laptop as the other solvers
+- [x] Retime A* on the same laptop as the other solvers
 - [ ] Combined permutation and orientation pattern database in the main benchmark
 - [ ] Weighted A* (f = 0.5g + h) as an extra comparison
 - [ ] Extend to the 3x3x3 cube
