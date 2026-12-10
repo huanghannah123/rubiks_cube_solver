@@ -63,7 +63,10 @@ BFS missed one scramble because it was capped at 3,000,000 states. MCTS ran out 
 | `standalone_solvers/cube2x2_ida.py` | IDA* with two pattern databases (corner permutation and corner orientation) combined with `max`. |
 | `graph_search_basics/` | BFS, DFS, and A* on small graphs and a grid: the starting point before the cube. The BFS and DFS examples are adapted from GeeksforGeeks (credited in the files). |
 | `docs/research_sources.md` | Annotated bibliography. |
-| `docs/presentation_script.md` | Five-minute judging script and judge questions with simple and expert answers, matched to the 178-position results. |
+| `docs/research_plan.md` | Research Plan with its addendum (copy of the version submitted for LISEF). |
+| `docs/research_design_table.md` | Research Design Table: hypothesis, variables, constants, and groups. |
+| `docs/timeline.md` | Project timeline from the first BFS lesson to the LISEF upload deadline. |
+| `docs/presentation_script.md` | Speaker notes from the 12-slide judging deck: five-minute script and judge questions, matched to the 178-position results. |
 
 ## How to run
 
@@ -111,8 +114,8 @@ Limitations: IDA* has no time limit, and 24 of its 178 solves took longer than t
 - [x] Retime A* on the same laptop as the other solvers
 - [ ] Combined permutation and orientation pattern database in the main benchmark
 - [ ] Weighted A* (f = 0.5g + h) as an extra comparison
-- [ ] Extend to the 3x3x3 cube
+- [ ] Extend to the 3x3x3 cube (started December 2026 with DeepCubeA's pretrained network in weighted A*; 19 of the first 20 test positions solved at the shortest length, run still finishing)
 
 ## Key sources
 
-The full annotated list is in [`docs/research_sources.md`](docs/research_sources.md). The core references are Hart, Nilsson, and Raphael (1968) for A*; Korf (1985) for IDA*; Culberson and Schaeffer (1998) and Korf (1997) for pattern databases; Kocsis and Szepesvari (2006) and Browne et al. (2012) for Monte Carlo Tree Search; and Agostinelli et al. (2019) for DeepCubeA, a learned heuristic used for comparison.
+The full annotated list is in [`docs/research_sources.md`](docs/research_sources.md). The core references are Hart, Nilsson, and Raphael (1968) for A*; Korf (1985) for IDA*; Culberson and Schaeffer (1998) and Korf (1997) for pattern databases; Kocsis and Szepesvari (2006) and Browne et al. (2012) for Monte Carlo Tree Search; and Agostinelli et al. (2019) for DeepCubeA, the learned heuristic used to start the 3x3x3 extension.
