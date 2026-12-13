@@ -4,7 +4,7 @@ This is a copy of the Research Plan (with its addendum) submitted for LISEF. The
 
 Hannah Huang  
 A Comparative Analysis of Heuristic and Pattern Database Search Algorithms for Optimal Solving of the Rubik's Cube State Space  
-Category: Systems Design
+Category: Software Design
 
 ## A. Rationale
 
