@@ -108,14 +108,43 @@ Use: The first deep-RL cube solver. Not peer-reviewed, so pair it with #19.
 **19.** Agostinelli, F., McAleer, S., Shmakov, A., & Baldi, P. (2019). Solving the Rubik's cube with deep reinforcement learning and search. *Nature Machine Intelligence, 1*, 356-363. https://doi.org/10.1038/s42256-019-0070-z [PR]
 Free: https://deepcube.igb.uci.edu/static/files/SolvingTheRubiksCubeWithDeepReinforcementLearningAndSearch_Final.pdf
 Summary: DeepCubeA uses weighted A* guided by a learned heuristic. It solved 100% of test cubes and found a shortest solution about 60% of the time. It also solved sliding-tile puzzles, Lights Out and Sokoban.
-Use: Connects A* and RL, the final stage of the project.
+Use: Connects A* and RL, the final stage of the project. The authors also say learning to solve the cube might give insights into planning problems with large state spaces.
 
 **20.** Konen, W. (2023). Towards learning Rubik's Cube with n-tuple-based reinforcement learning (Technical report, TH Koln). arXiv:2301.12167. [PRE]
 Free: https://arxiv.org/abs/2301.12167
 Summary: RL with small lookup-table "n-tuple" networks plus MCTS. It fully solved the 2x2x2 and most 3x3x3 cubes scrambled up to 15 moves, with far less computing power than DeepCube.
 Use: One of the few RL studies of the 2x2x2 specifically. Not peer-reviewed.
 
+## Part F: Applications beyond the Rubik's Cube
+
+These sources answer the question of why the project matters outside puzzles.
+
+**21.** Edelkamp, S. (2001). Planning with pattern databases. *Proceedings of the European Conference on Planning (ECP 2001)*. [PR]
+Free: https://ai.dmi.unibas.ch/_files/teaching/hs19/po/misc/edelkamp-ecp2001.pdf
+Summary: The first use of pattern databases outside puzzles. It builds the lookup tables by searching simplified versions of general AI planning problems and uses them as the heuristic for A*.
+Use: Shows that the pattern-database idea from my 2x2x2 solver carries over to general planning problems.
+
+**22.** Helmert, M., & Röger, G. (2010). Principles of AI planning, 11: Planning as search, pattern database heuristics [Lecture slides]. University of Freiburg. [WEB]
+Free: https://gki.informatik.uni-freiburg.de/teaching/ss10/aip/aip11.pdf
+Summary: University course slides. They say pattern database heuristics were first made for the 15-puzzle (Culberson and Schaeffer, 1996) and the Rubik's Cube (Korf, 1997), that the first use in general planning is Edelkamp (2001), and that they are the most commonly used abstraction heuristics in search and planning.
+Use: Background for #21 and for the broader-applications answer.
+
+**23.** Gao, Z., Niu, B., He, X., Xu, H., Liu, H., Liu, A., Hu, X., & Wen, L. (2024). Interpretable contrastive Monte Carlo tree search reasoning. arXiv:2410.01707. [PRE]
+Free: https://arxiv.org/abs/2410.01707
+Summary: Uses MCTS to help large language models plan multi-step answers. The authors found that MCTS reasoning ability depends almost entirely on the reward model, and they used speculative decoding to speed up each search node by an average of 51.9%.
+Use: Matches my result that MCTS is only as good as its scoring function (it solved no 2x2x2 positions past 6 moves with a sticker score). Not peer-reviewed.
+
+**24.** Wei, J., Zhang, X., Yang, Y., Huang, W., Cao, J., Xu, S., Zhuang, X., Gao, Z., Abdul-Mageed, M., Lakshmanan, L. V. S., You, C., Ouyang, W., & Sun, S. (2025). Unifying tree search algorithm and reward design for LLM reasoning: A survey. arXiv:2510.09988. [PRE]
+Free: https://arxiv.org/abs/2510.09988
+Summary: A survey of tree search, including MCTS, in large language model reasoning. It says tree search lets models go beyond greedy, single-path decoding such as standard chain-of-thought prompting.
+Use: Shows the search algorithms in this project are now used in generative AI. Not peer-reviewed.
+
+**25.** Agostinelli, F., et al. (n.d.). DeepCubeA [Source code]. GitHub. [DOC]
+Free: https://github.com/forestagostinelli/DeepCubeA
+Summary: The authors' code for DeepCubeA (#19). It solves the Rubik's Cube, the 15-, 24-, 35-, and 48-puzzles, Lights Out, and Sokoban, and the README says it can be adapted to new problems.
+Use: The code used for the 3x3x3 extension, and evidence that a learned heuristic transfers to other problems.
+
 ## Notes for vetting
 
 - Free copies of journal papers: some links (#2, #3, #10, #13, #14) are copies hosted on university course or faculty sites, and #16 is the author's accepted version in UCL's repository. Cite the official journal details above, not the hosting site.
-- Not peer-reviewed: #18 and #20 (preprints). #6 and #9 are expert websites, and #5 is software documentation.
+- Not peer-reviewed: #18, #20, #23, and #24 (preprints). #6, #9, and #22 are expert websites, and #5 and #25 are software documentation.
