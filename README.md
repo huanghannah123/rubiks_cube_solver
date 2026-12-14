@@ -119,3 +119,4 @@ Limitations: IDA* has no time limit, and 24 of its 178 solves took longer than t
 ## Key sources
 
 The full annotated list is in [`docs/research_sources.md`](docs/research_sources.md). The core references are Hart, Nilsson, and Raphael (1968) for A*; Korf (1985) for IDA*; Culberson and Schaeffer (1998) and Korf (1997) for pattern databases; Kocsis and Szepesvari (2006) and Browne et al. (2012) for Monte Carlo Tree Search; and Agostinelli et al. (2019) for DeepCubeA, the learned heuristic used to start the 3x3x3 extension.
+
