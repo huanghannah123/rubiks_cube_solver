@@ -2,9 +2,17 @@
 
 Hannah Huang, Friends Academy. LISEF category: Software Design. Presenting at LISEF.
 
-Paper: Huang, H. (2026). *A Comparative Analysis of Heuristic and Pattern Database Search Algorithms for Optimal Solving of the Rubik's Cube State Space* (Version v1) [Preprint]. Zenodo. https://doi.org/10.5281/zenodo.25607883
-
 This project measures how much each step up in search strategy helps when solving the 2x2x2 Rubik's Cube (Pocket Cube) in Python. It compares breadth-first search (BFS), A*, IDA* guided by a pattern database, and Monte Carlo Tree Search (MCTS) on the same cube positions. The 2x2x2 is the pilot puzzle because its full state space can be searched, so every solver's answer can be checked against the true shortest solution. The next step is the 3x3x3 cube.
+
+## Research paper
+
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25607883.svg)](https://doi.org/10.5281/zenodo.25607883)
+
+**[Read the paper (PDF, 5 pages)](paper/Huang_Rubiks_Cube_Search_2026.pdf)**, or see the [preprint on Zenodo](https://doi.org/10.5281/zenodo.25607883). It has not been peer reviewed.
+
+<a href="paper/Huang_Rubiks_Cube_Search_2026.pdf"><img src="paper/first_page.png" alt="First page of the paper" width="480"></a>
+
+Huang, H. (2026). *A Comparative Analysis of Heuristic and Pattern Database Search Algorithms for Optimal Solving of the Rubik's Cube State Space* (Version v1) [Preprint]. Zenodo. https://doi.org/10.5281/zenodo.25607883 (CC BY 4.0)
 
 ## Research question
 
@@ -65,6 +73,7 @@ BFS missed one scramble because it was capped at 3,000,000 states. MCTS ran out 
 | `standalone_solvers/cube2x2_ida.py` | IDA* with two pattern databases (corner permutation and corner orientation) combined with `max`. |
 | `graph_search_basics/` | BFS, DFS, and A* on small graphs and a grid: the starting point before the cube. The BFS and DFS examples are adapted from GeeksforGeeks (credited in the files). |
 | `docs/research_sources.md` | Annotated bibliography. |
+| `paper/` | The research paper as a PDF. |
 | `docs/research_plan.md` | Research Plan with its addendum (copy of the version submitted for LISEF). |
 | `docs/research_design_table.md` | Research Design Table: hypothesis, variables, constants, and groups. |
 | `docs/timeline.md` | Project timeline from the first BFS lesson to the LISEF upload deadline. |
