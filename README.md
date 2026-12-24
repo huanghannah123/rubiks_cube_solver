@@ -2,6 +2,8 @@
 
 Hannah Huang, Friends Academy. LISEF category: Software Design. Presenting at LISEF.
 
+Paper: Huang, H. (2026). *A Comparative Analysis of Heuristic and Pattern Database Search Algorithms for Optimal Solving of the Rubik's Cube State Space* (Version v1) [Preprint]. Zenodo. https://doi.org/10.5281/zenodo.25607883
+
 This project measures how much each step up in search strategy helps when solving the 2x2x2 Rubik's Cube (Pocket Cube) in Python. It compares breadth-first search (BFS), A*, IDA* guided by a pattern database, and Monte Carlo Tree Search (MCTS) on the same cube positions. The 2x2x2 is the pilot puzzle because its full state space can be searched, so every solver's answer can be checked against the true shortest solution. The next step is the 3x3x3 cube.
 
 ## Research question
