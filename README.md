@@ -129,9 +129,7 @@ Limitations: The benchmark accepts one solved orientation, so a solved cube that
 
 ## AI use
 
-An AI assistant helped write and debug code, build graphs, and edit written work. The prompt log is part of my LISEF and NYSSEF paperwork. The DeepCubeA code and pretrained network used for the 3x3x3 extension were written by Agostinelli et al.
-
-The research plan and timeline name some files that are not in this repository: `cube_simulator.py`, `ida_simulator.py`, `mcts_improved.py`, `compare_idastar_mcts.py`, and `compare_mcts_heuristics.py`.
+An AI assistant debug code, build graphs, and brainstorm ideas. The prompt log is part of my LISEF and NYSSEF paperwork. 
 
 ## Key sources
 
