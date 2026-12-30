@@ -1,6 +1,6 @@
 # Presentation script and judge questions
 
-These are the speaker notes from my judging slides (12 slides: 8 main and 4 backup), copied from the Google Slides deck. Every number matches the 178-position results in `cube_solver/isef_results/summary.txt` and the 24-cube pilot in `cube_solver/four_solver_results/four_solver_summary.txt`. Last synced on December 30, 2026.
+These are the speaker notes from my judging slides (13 slides: 9 main and 4 backup), copied from the Google Slides deck. Every number matches the 178-position results in `cube_solver/isef_results/summary.txt` and the 24-cube pilot in `cube_solver/four_solver_results/four_solver_summary.txt`. Last synced on December 30, 2026.
 
 ## Slide 1: Title · A Comparative Analysis of Heuristic and Pattern Database Search Algorithms for Optimal Solving of the Rubik's Cube State Space
 
@@ -93,39 +93,43 @@ Detailed: IDA*'s memory grows only with the length of its path. BFS's memory gro
 
 ## Slide 7: 04 · Discussion · What's new, the limits, and why it matters
 
-What's new in my design is that I grouped the test cubes by their true distance from solved. IDA star found those distances, breadth-first search confirmed them up to 5 moves, and A star matched all 178. That's how I can grade each solver on the shortest path and see where MCTS breaks down. My project has limits. I only tested the two by two, my times come from one laptop, and I didn't tune MCTS. The impact is that a good guess beat a complex method. Robots and phones with little memory can use IDA star to find the best answer in kilobytes.
+What's new in my design is that I grouped the test cubes by their true distance from solved. IDA star found those distances, breadth-first search confirmed them up to 5 moves, and A star matched all 178. That's how I can grade each solver on the shortest path and see where MCTS breaks down. My project has limits. I only tested the two by two, my times come from one laptop, and I didn't tune MCTS. The impact is that a good guess beat a complex method.
 
 What would you do differently?
-Short: Tune the MCTS exploration constant, run the solvers on a second computer, and run the 550-cube benchmark with Wilcoxon and Friedman tests.
+Short: Tune the MCTS exploration constant, run the solvers on a second computer, and run the 550-cube benchmark.
 
-## Slide 8: 05 · Conclusion · IDA* found the shortest path with far less work than other methods.
+## Slide 8: 04 · Broader Applications · Where the same trade-offs come up
 
-My hypothesis was partly supported. A star and IDA star beat breadth-first search, and MCTS, the most complex method, did the worst. A better heuristic mattered more than a more complex algorithm. Next, I'm scaling up to the three by three. Thank you, I'm happy to take questions.
+With the cube I can check whether an answer is the shortest one. Most real problems don't let you do that. Warehouse robots are one example. Each robot needs a short path to its shelf without blocking the others. A star used about 927 megabytes at 9 moves and IDA star used about 5 kilobytes, so a robot with a small computer might not have room for A star. Pattern databases also work outside puzzles, like general planning problems. Some language models use tree search too, and the reward that guides the search is an open research question. I did not test robots or language models in this project.
 
-## Slide 9: Backup · The Puzzle · The hardest of 3,674,160 positions needs 11 moves
+## Slide 9: 05 · Conclusion · A* and IDA* found the shortest path on every cube. IDA* used far less memory.
+
+My hypothesis was partly supported. A star and IDA star beat breadth-first search, and MCTS, the most complex method, did the worst. A better heuristic mattered more than a more complex algorithm. Next, I'm scaling up to the three by three. Thank you for watching.
+
+## Slide 10: Backup · The Puzzle · The hardest of 3,674,160 positions needs 11 moves
 
 Breadth-first search visited all 3,674,160 positions, and my counts match the published table. That checks my 8-corner cube model, which holds one corner still. My 178-cube test uses a separate 24-sticker model, so this map did not grade it.
 
-What does optimal mean, and how do you know? (slide 9)
+What does optimal mean, and how do you know? (slide 10)
 Short: Optimal means the shortest path. My table never overestimates, so IDA* has to return a shortest solution, and BFS confirmed it up to 5 moves.
 Detailed: My distance counts match the published table at every depth, and the hardest positions need 11 moves. That map holds one corner still. My benchmark accepts one solved orientation, so 36 of the 178 cubes are closer to solved under the usual count.
 
-## Slide 10: Backup · Testing Process · How I tested the solvers
+## Slide 11: Backup · Testing Process · How I tested the solvers
 
 I tested 178 positions with a fixed seed so anyone can repeat it, and I replayed every solution to check it.
 
-How did you get the true optimal distances, and why do they matter? (slides 9 and 10)
+How did you get the true optimal distances, and why do they matter? (slides 10 and 11)
 Short: IDA* solved each scramble, and its solution length is the true distance. BFS confirmed it up to 5 moves, and A* matched it on all 178. Without that, I could only tell whether a solver found a solution. I couldn't tell whether it found the shortest one.
-Detailed: I chose the 178 test cubes by true distance, 20 at each depth from 2 to 9 plus all 18 one-move positions, using a fixed random seed of 2026 so anyone can repeat the test (slide 10). Ground truth is how I can report that MCTS solved 17 of 24 cubes on slide 6 but found the shortest path on only 12 of them.
+Detailed: I chose the 178 test cubes by true distance, 20 at each depth from 2 to 9 plus all 18 one-move positions, using a fixed random seed of 2026 so anyone can repeat the test (slide 11). Ground truth is how I can report that MCTS solved 17 of 24 cubes on slide 6 but found the shortest path on only 12 of them.
 
-## Slide 11: Backup · Future Work · Next steps
+## Slide 12: Backup · Future Work · Next steps
 
 Next is the three by three, with 43 quintillion positions. A second table for corner twist already cut one search from 3,126 positions to 70.
 
-Would you use IDA* on the 3x3x3? (slide 11)
+Would you use IDA* on the 3x3x3? (slide 12)
 Short: Yes. IDA* would be my starting point. Korf used it with pattern databases in 1997 to find the first optimal solutions to random 3x3 cubes.
 Detailed: The 3x3 has about 43 quintillion positions, so BFS is out. A stronger heuristic helps a lot. Adding a corner-orientation table with h = max(h1, h2) cut one search from 3,126 positions to 70. If a judge asks about DeepCubeA (Agostinelli et al., 2019): it trains a neural network to estimate h(n) and uses it in weighted A*, so it doesn't guarantee the shortest path. My 2x2x2 comparison uses pattern databases because they do guarantee it. For the 3x3x3 extension, I started with DeepCubeA's pretrained network, and it solved 19 of my first 20 test positions at the shortest length.
 
-## Slide 12: Backup · References · References on the Slides
+## Slide 13: Backup · References · References on the Slides
 
 Backup only. If a judge asks where an idea came from, point to the paper on this slide.
