@@ -1,6 +1,6 @@
 # Timeline for the LISEF Experiment
 
-This is a copy of the project timeline. The Google Doc is the original; this copy was last synced on December 10, 2026.
+This is a copy of the project timeline. The Google Doc is the original; this copy was last synced on December 30, 2026.
 
 Rationale:
 
@@ -61,15 +61,16 @@ The goal here was to add A\* and MCTS, test every solver on the same positions g
 | Dec 9-10 | Wed-Thu | Started the 3x3x3 extension with DeepCubeA and its pretrained network. Updated old code and ran a 20-position test. | 19 of 20 solved at the shortest length. A 21-move position took 176 s and 1,369,536 states. | Me |
 
 **Upcoming: December 12 to LISEF**  
-The goal here is to finish the 3x3x3 test, add statistics, and submit every LISEF upload on time.
+The goal here is to finish the 3x3x3 test and submit every LISEF upload on time.
 
 | Date | Day | Activity | Data Collection/Output | Who |
 | :---- | :---- | :---- | :---- | :---- |
-| Dec 13 | Sun | Finish the last DeepCubeA test position, save the graphs, and push the 3x3x3 code and results to GitHub. | 3x3x3 results and graphs. | Me |
+| Dec 13 | Sun | Still to do: push the 3x3x3 code and results to GitHub. | 3x3x3 results and graphs. | Me |
 | Dec 18 | Fri | **DEADLINE:** Send the LISEF abstract to Vadim for review. | Abstract with the 178-position and A\* results. | Me, Vadim |
-| Winter break | TBD | Run the Wilcoxon signed-rank and Friedman tests on the 178-position results. | p-values for the paper and slides. | Me |
-| Jan 5 | Tue | Finish the research paper and the AI prompt log. Update the Research Plan addendum. | Research paper, prompt log, final addendum. | Me |
+| Jan 5 | Tue | Finish the AI prompt log and update the Research Plan addendum. (The research paper went on Zenodo on December 24.) | Prompt log and final addendum. | Me |
 | Jan 9 | Sat | Record the video and upload it to YouTube as unlisted. Collect signatures on all forms. | Video link and signed SRC PDF. | Me, Glavan |
 | Jan 12 | Tue | **DEADLINE (3:00 pm):** Upload to LISEF: Project SRC PDF, Research Plan, Media Release, Virtual Fair Information for Judges, and the video link. | All uploads submitted as PDFs under 20 MB. | Me |
 | TBD | TBD | LISEF virtual judging. | Final presentation. | Me |
+| Jan 22 | Fri | **DEADLINE (5:00 pm):** NYSSEF registration closes. | Registration confirmed. | Me |
+| Jan 29 | Fri | **DEADLINE (5:00 pm):** Upload the abstract, research paper, video link, and ISEF paperwork for NYSSEF. | NYSSEF uploads submitted. | Me |
 | TBD | TBD | NYSSEF. | Final presentation. | Me |

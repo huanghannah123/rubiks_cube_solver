@@ -1,6 +1,6 @@
 # Presentation script and judge questions
 
-These are the speaker notes from my judging slides (12 slides: 8 main and 4 backup), copied from the Google Slides deck. Every number matches the 178-position results in `cube_solver/isef_results/summary.txt` and the 24-cube pilot in `cube_solver/four_solver_results/four_solver_summary.txt`. Last synced on December 10, 2026.
+These are the speaker notes from my judging slides (12 slides: 8 main and 4 backup), copied from the Google Slides deck. Every number matches the 178-position results in `cube_solver/isef_results/summary.txt` and the 24-cube pilot in `cube_solver/four_solver_results/four_solver_summary.txt`. Last synced on December 30, 2026.
 
 ## Slide 1: Title · A Comparative Analysis of Heuristic and Pattern Database Search Algorithms for Optimal Solving of the Rubik's Cube State Space
 
@@ -59,7 +59,7 @@ Q: Why did MCTS fail on harder cubes?
 Simple: Random moves almost never land on solved, so MCTS follows the sticker count. A cube can look almost solved and still be far away.
 Expert terms: sparse reward, misleading non-admissible heuristic, rollouts rarely reach the goal state.
 
-Q: Why is IDA* fastest and smallest?
+Q: Why is IDA* fastest up to 7 moves, and why does it use the least memory?
 Simple: Its guess cuts out most wrong paths, and it only remembers one path.
 Expert terms: heuristic pruning lowers the effective branching factor, linear memory. In the pilot, IDA* searched a median of 42 nodes vs 21,533 for BFS.
 
@@ -72,8 +72,8 @@ Simple: Each time IDA* raises its limit, it starts over and checks positions it 
 Expert terms: IDA* re-expands nodes across iterations and through transpositions (different move orders that reach the same state). A* uses a closed set for duplicate detection.
 
 Q: How do you know the answers are the shortest?
-Simple: I checked every answer against my full map of all positions.
-Expert terms: ground-truth optimal distances from exhaustive BFS. A* and IDA* had zero extra moves over optimal on every cube.
+Simple: My table never overestimates, so A* and IDA* have to return a shortest solution. BFS confirmed every cube up to 5 moves, and A* matched IDA* on all 178.
+Expert terms: admissible and consistent heuristic, an independent BFS check on 98 positions, and A* and IDA* agreement on all 178.
 
 Q: Why do you have two different MCTS versions?
 Simple: My second MCTS version uses a corner-aware score: how many corners are in the right place, how many stickers are right, and how many corners are fully solved. I wanted to know whether MCTS failed only because its sticker score was bad. It still failed after 4 moves, so the problem is the random rollouts and how MCTS uses the estimate. In a separate 35-cube test, I also gave MCTS the same pattern database as A* and IDA*. It finished more cubes but still missed the shortest path.
@@ -93,7 +93,7 @@ Detailed: IDA*'s memory grows only with the length of its path. BFS's memory gro
 
 ## Slide 7: 04 · Discussion · What's new, the limits, and why it matters
 
-What's new in my design is that I mapped all 3,674,160 positions first, so I know the true shortest answer for every test cube. That's how I can grade each solver on the shortest path and see where MCTS breaks down. My project has limits. I only tested the two by two, my times come from one laptop, and I didn't tune MCTS. The impact is that a good guess beat a complex method. Robots and phones with little memory can use IDA star to find the best answer in kilobytes.
+What's new in my design is that I grouped the test cubes by their true distance from solved. IDA star found those distances, breadth-first search confirmed them up to 5 moves, and A star matched all 178. That's how I can grade each solver on the shortest path and see where MCTS breaks down. My project has limits. I only tested the two by two, my times come from one laptop, and I didn't tune MCTS. The impact is that a good guess beat a complex method. Robots and phones with little memory can use IDA star to find the best answer in kilobytes.
 
 What would you do differently?
 Short: Tune the MCTS exploration constant, run the solvers on a second computer, and run the 550-cube benchmark with Wilcoxon and Friedman tests.
@@ -104,18 +104,18 @@ My hypothesis was partly supported. A star and IDA star beat breadth-first searc
 
 ## Slide 9: Backup · The Puzzle · The hardest of 3,674,160 positions needs 11 moves
 
-Breadth-first search visited all 3,674,160 positions, so I know the true shortest path for every scramble. That's my answer key for checking each solver.
+Breadth-first search visited all 3,674,160 positions, and my counts match the published table. That checks my 8-corner cube model, which holds one corner still. My 178-cube test uses a separate 24-sticker model, so this map did not grade it.
 
 What does optimal mean, and how do you know? (slide 9)
-Short: Optimal means the shortest path. BFS visited all 3,674,160 positions, so I know the true shortest distance for every scramble.
-Detailed: My distance counts match the published table at every depth, and the hardest positions need 11 moves. Every solver's answer gets compared against that table.
+Short: Optimal means the shortest path. My table never overestimates, so IDA* has to return a shortest solution, and BFS confirmed it up to 5 moves.
+Detailed: My distance counts match the published table at every depth, and the hardest positions need 11 moves. That map holds one corner still. My benchmark accepts one solved orientation, so 36 of the 178 cubes are closer to solved under the usual count.
 
 ## Slide 10: Backup · Testing Process · How I tested the solvers
 
 I tested 178 positions with a fixed seed so anyone can repeat it, and I replayed every solution to check it.
 
 How did you get the true optimal distances, and why do they matter? (slides 9 and 10)
-Short: BFS mapped the whole puzzle first, so I knew the right answer for every test cube. Without that, I could only tell whether a solver found a solution. I couldn't tell whether it found the shortest one.
+Short: IDA* solved each scramble, and its solution length is the true distance. BFS confirmed it up to 5 moves, and A* matched it on all 178. Without that, I could only tell whether a solver found a solution. I couldn't tell whether it found the shortest one.
 Detailed: I chose the 178 test cubes by true distance, 20 at each depth from 2 to 9 plus all 18 one-move positions, using a fixed random seed of 2026 so anyone can repeat the test (slide 10). Ground truth is how I can report that MCTS solved 17 of 24 cubes on slide 6 but found the shortest path on only 12 of them.
 
 ## Slide 11: Backup · Future Work · Next steps

@@ -1,6 +1,6 @@
 # Research Plan
 
-This is a copy of the Research Plan (with its addendum) submitted for LISEF. The Google Doc is the original; this copy was last synced on December 10, 2026.
+This is a copy of the Research Plan (with its addendum) for LISEF. The Google Doc is the original; this copy was last synced on December 30, 2026.
 
 Hannah Huang  
 A Comparative Analysis of Heuristic and Pattern Database Search Algorithms for Optimal Solving of the Rubik's Cube State Space  
@@ -44,10 +44,8 @@ Python 3, used for all solvers, simulators, and benchmarks.
 Visual Studio Code with the Python extension, for writing, running, and debugging code and viewing graphs.  
 Python standard library: collections.deque (BFS queue), heapq (A\* priority queue), random (seeded scrambles and MCTS rollouts), time (run time), tracemalloc (peak memory), csv (saving results), bytearray (the visited list for the full state-space map), and tkinter (visual simulators).  
 NumPy: the 3D rotation math that generates the cube moves, and arrays for the plots.  
-Matplotlib: the graphs.  
 GitHub repository (github.com/huanghannah123/rubiks\_cube\_solver): stores and versions all code.  
-Physical 2x2x2 and 3x3x3 Rubik's Cubes, for hand-checking scrambles and solutions.  
-Published 2x2x2 distance table (Scherphuis, Jaap's Puzzle Page), an outside check on the BFS map.
+Physical 2x2x2 Rubik's Cubes, for hand-checking scrambles and solutions.
 
 ### Procedures and methodology
 
@@ -136,7 +134,7 @@ Wilson, E. B. (1927). Probable inference, the law of succession, and statistical
 
 ### Summary of changes
 
-Building and verifying the solvers took longer than planned, so the project ran smaller pilot experiments before the full benchmark. The early experiments chose test cubes by scramble length. MCTS scored poorly with its sticker-based reward, so improved MCTS versions were added. Scramble length turned out to be a poor measure of difficulty, because a 7-move scramble can be only 4 moves from solved, so the main benchmark grouped cubes by their true distance from solved instead. Pattern-database IDA\* with corner orientation, Weighted A\*, the 550-cube benchmark with distances 10 and 11, repeated runs, and significance tests moved to the next phase of the project, along with the 3x3x3 extension. Reinforcement learning was dropped from the project. After the main benchmark, A\* was added to it, and the 3x3x3 extension started with DeepCubeA's published code and pretrained network instead of hand-built 3x3x3 pattern databases. After the main benchmark, A\* was added to it, and the 3x3x3 extension started with DeepCubeA's published code and pretrained network instead of hand-built 3x3x3 pattern databases.
+Building and verifying the solvers took longer than planned, so the project ran smaller pilot experiments before the full benchmark. The early experiments chose test cubes by scramble length. MCTS scored poorly with its sticker-based reward, so improved MCTS versions were added. Scramble length turned out to be a poor measure of difficulty, because a 7-move scramble can be only 4 moves from solved, so the main benchmark grouped cubes by their true distance from solved instead. Pattern-database IDA\* with corner orientation, Weighted A\*, the 550-cube benchmark with distances 10 and 11, and repeated runs moved to the next phase of the project, along with the 3x3x3 extension. The Wilcoxon and Friedman significance tests were dropped. Reinforcement learning was dropped from the project. After the main benchmark, A\* was added to it, and the 3x3x3 extension started with DeepCubeA's published code and pretrained network instead of hand-built 3x3x3 pattern databases.
 
 ### Changes to the cube model
 
@@ -162,11 +160,11 @@ Experiment 8, 3x3x3 extension with DeepCubeA (Agostinelli et al., 2019): the pub
 
 ### Changes to the data analysis
 
-The early experiments (2 to 6\) had 1 to 5 cubes per scramble length, which is too few for significance tests, so their results are reported as counts and medians. Experiment 7 reports success rates with 95% Wilson confidence intervals at each true distance. With 18 to 20 cubes per distance, the intervals are still 16 to 39 percentage points wide, so the Wilcoxon and Friedman tests moved to the next phase, when every solver will run on the full 550-cube set.
+The early experiments (2 to 6\) had 1 to 5 cubes per scramble length, which is too few for significance tests, so their results are reported as counts and medians. Experiment 7 reports success rates with 95% Wilson confidence intervals at each true distance. With 18 to 20 cubes per distance, the intervals are still 16 to 39 percentage points wide. The Wilcoxon and Friedman tests in the original plan were not run. Results are reported as counts, medians, and 95% Wilson confidence intervals.
 
 ### Next phase
 
-Run the full 550-cube benchmark (50 positions at each true distance from 1 to 11\) with a 10-second limit, 3 repeats, and 3 MCTS seeds, then compare solvers with the Wilcoxon and Friedman tests.  
+Run the full 550-cube benchmark (50 positions at each true distance from 1 to 11\) with a 10-second limit, 3 repeats, and 3 MCTS seeds.  
 Add the corner-orientation pattern database to A\* and IDA\* in the main benchmark, and add Weighted A\* (f \= 0.5g \+ h) as an extra comparison.  
 Make guided MCTS keep searching after its first solution so it returns shorter paths.  
 Run DeepCubeA on more deep 3x3x3 test positions and, if time allows, compare it with IDA\* using corner and edge pattern databases (Korf, 1997).

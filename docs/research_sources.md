@@ -39,8 +39,8 @@ Free: https://www.jaapsch.net/puzzles/cube2.htm
 Summary: Counts the 2x2x2's 3,674,160 positions. It shows that every position can be solved in at most 11 moves in the half-turn metric (14 in the quarter-turn metric), with a full distance table.
 Use: The size of your BFS search space and a check on solution lengths.
 
-**7.** Rokicki, T., Kociemba, H., Davidson, M., & Dethridge, J. (2014). The diameter of the Rubik's Cube group is twenty. *SIAM Review, 56*(4), 645-670. https://doi.org/10.1137/14097375X [PR]
-Free: https://epubs.siam.org/doi/10.1137/14097375X (marked Free Access) and https://cube20.org/
+**7.** Rokicki, T., Kociemba, H., Davidson, M., & Dethridge, J. (2014). The diameter of the Rubik's Cube group is twenty. *SIAM Review, 56*(4), 645-670. https://doi.org/10.1137/140973499 [PR]
+Free: https://epubs.siam.org/doi/10.1137/140973499 and https://cube20.org/
 Summary: Proves every 3x3x3 position can be solved in 20 moves or fewer ("God's Number"). The authors used symmetry, splitting the problem into about 2.2 billion sets, and about 35 CPU-years of computing donated by Google.
 Use: Shows how the methods scale from the 2x2x2 to the 3x3x3 and where brute force hits its limits.
 
@@ -144,7 +144,12 @@ Free: https://github.com/forestagostinelli/DeepCubeA
 Summary: The authors' code for DeepCubeA (#19). It solves the Rubik's Cube, the 15-, 24-, 35-, and 48-puzzles, Lights Out, and Sokoban, and the README says it can be adapted to new problems.
 Use: The code used for the 3x3x3 extension, and evidence that a learned heuristic transfers to other problems.
 
+**26.** Ma, H., & Koenig, S. (2017). AI buzzwords explained: Multi-agent path finding (MAPF). arXiv:1710.03774. [PRE]
+Free: https://arxiv.org/abs/1710.03774
+Summary: Explains multi-agent path finding, the problem of moving several agents without collisions.
+Use: Cited in the paper's section on warehouse robots. Not peer-reviewed.
+
 ## Notes for vetting
 
 - Free copies of journal papers: some links (#2, #3, #10, #13, #14) are copies hosted on university course or faculty sites, and #16 is the author's accepted version in UCL's repository. Cite the official journal details above, not the hosting site.
-- Not peer-reviewed: #18, #20, #23, and #24 (preprints). #6, #9, and #22 are expert websites, and #5 and #25 are software documentation.
+- Not peer-reviewed: #18, #20, #23, #24, and #26 (preprints). #6, #9, and #22 are expert websites, and #5 and #25 are software documentation.

@@ -1,8 +1,8 @@
 # A Comparative Analysis of Heuristic and Pattern Database Search Algorithms for Optimal Solving of the Rubik's Cube State Space
 
-[Hannah Huang](https://huanghannah123.github.io/STEMportfolio/research.html), Friends Academy. LISEF category: Software Design. Presenting at LISEF.
+[Hannah Huang](https://huanghannah123.github.io/STEMportfolio/research.html), Friends Academy. LISEF category: Software Design. Presenting at LISEF and NYSSEF.
 
-This project measures how much each step up in search strategy helps when solving the 2x2x2 Rubik's Cube (Pocket Cube) in Python. It compares breadth-first search (BFS), A*, IDA* guided by a pattern database, and Monte Carlo Tree Search (MCTS) on the same cube positions. The 2x2x2 is the pilot puzzle because its full state space can be searched, so every solver's answer can be checked against the true shortest solution. The next step is the 3x3x3 cube.
+This project measures how much each step up in search strategy helps when solving the 2x2x2 Rubik's Cube (Pocket Cube) in Python. It compares breadth-first search (BFS), A*, IDA* guided by a pattern database, and Monte Carlo Tree Search (MCTS) on the same cube positions. The 2x2x2 is the pilot puzzle because it is small enough to find shortest solutions on a laptop. IDA* found the true distance of every test position, BFS confirmed those distances up to 5 moves, and A* matched all 178. The next step is the 3x3x3 cube.
 
 ## Research paper
 
@@ -74,7 +74,7 @@ BFS missed one scramble because it was capped at 3,000,000 states. MCTS ran out 
 | `graph_search_basics/` | BFS, DFS, and A* on small graphs and a grid: the starting point before the cube. The BFS and DFS examples are adapted from GeeksforGeeks (credited in the files). |
 | `docs/research_sources.md` | Annotated bibliography. |
 | `paper/` | The research paper as a PDF. |
-| `docs/research_plan.md` | Research Plan with its addendum (copy of the version submitted for LISEF). |
+| `docs/research_plan.md` | Research Plan with its addendum (copy of the LISEF Google Doc). |
 | `docs/research_design_table.md` | Research Design Table: hypothesis, variables, constants, and groups. |
 | `docs/timeline.md` | Project timeline from the first BFS lesson to the LISEF upload deadline. |
 | `docs/presentation_script.md` | Speaker notes from the 12-slide judging deck: five-minute script and judge questions, matched to the 178-position results. |
@@ -111,7 +111,7 @@ python standalone_solvers/cube2x2_ida.py
 - Statistics: success rates carry 95% Wilson confidence intervals. Runtime is reported for solved runs only, because a failed MCTS run always lasts its full time limit. Search work is counted as cube states generated, including MCTS rollout states. Peak memory is measured with Python's `tracemalloc` in a separate, untimed rerun of the identical search.
 - Every random choice is seeded (seed 2026), so the benchmark is reproducible.
 
-Limitations: IDA* has no time limit, and 24 of its 178 solves took longer than the 5 seconds MCTS received (the slowest took 118 seconds). On failed positions both MCTS versions usually ran the full 5 seconds, but the sticker version reached a median of about 44,000 iterations and the slower corner version about 25,000, so the two MCTS versions did not search equal amounts. `tracemalloc` does not count Python's recursion stack, so IDA*'s search memory reads slightly low.
+Limitations: The benchmark accepts one solved orientation, so a solved cube that has been turned as a whole does not count. This model has 88,179,840 positions, 24 times the usual 3,674,160, and 36 of the 178 test positions are closer to solved if whole-cube rotation is ignored. The full map of 3,674,160 positions comes from a separate 8-corner model and was not used to grade the 178 positions. Each timing was run once, and no significance tests were run. IDA* has no time limit, and 24 of its 178 solves took longer than the 5 seconds MCTS received (the slowest took 118 seconds). On failed positions both MCTS versions usually ran the full 5 seconds, but the sticker version reached a median of about 44,000 iterations and the slower corner version about 25,000, so the two MCTS versions did not search equal amounts. `tracemalloc` does not count Python's recursion stack, so IDA*'s search memory reads slightly low.
 
 ## Roadmap
 
@@ -125,7 +125,13 @@ Limitations: IDA* has no time limit, and 24 of its 178 solves took longer than t
 - [x] Retime A* on the same laptop as the other solvers
 - [ ] Combined permutation and orientation pattern database in the main benchmark
 - [ ] Weighted A* (f = 0.5g + h) as an extra comparison
-- [ ] Extend to the 3x3x3 cube (started December 2026 with DeepCubeA's pretrained network in weighted A*; 19 of the first 20 test positions solved at the shortest length, run still finishing)
+- [ ] Extend to the 3x3x3 cube (started December 2026 with DeepCubeA's pretrained network in weighted A*; 19 of 20 test positions solved at the shortest length, and one stopped at the 600-second limit; that code and data are not in this repository yet)
+
+## AI use
+
+An AI assistant helped write and debug code, build graphs, and edit written work. The prompt log is part of my LISEF and NYSSEF paperwork. The DeepCubeA code and pretrained network used for the 3x3x3 extension were written by Agostinelli et al.
+
+The research plan and timeline name some files that are not in this repository: `cube_simulator.py`, `ida_simulator.py`, `mcts_improved.py`, `compare_idastar_mcts.py`, and `compare_mcts_heuristics.py`.
 
 ## Key sources
 
